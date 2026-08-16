@@ -32,7 +32,7 @@ class HomeController extends GetxController {
   final soilStatus = ''.obs;
   final soilDescription = ''.obs;
   final analysisSummary = ''.obs;
-  final userName = 'Pengguna SoilSense'.obs;
+  final userName = 'Pengguna Farm Thrive'.obs;
   final deviceConnection = DeviceConnection.connected.obs;
   final checkedPreparation = <int>{2, 3}.obs;
   final parameters = <SoilParameter>[].obs;

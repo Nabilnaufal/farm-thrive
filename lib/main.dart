@@ -7,7 +7,7 @@ import 'app/routes/app_pages.dart';
 void main() {
   runApp(
     GetMaterialApp(
-      title: "SoilSense",
+      title: "Farm Thrive",
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

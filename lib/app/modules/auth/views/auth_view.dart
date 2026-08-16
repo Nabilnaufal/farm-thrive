@@ -156,7 +156,7 @@ class _Brand extends StatelessWidget {
         ),
         SizedBox(width: 12),
         Text(
-          'SoilSense',
+          'Farm Thrive',
           style: TextStyle(
             color: homeDeepGreen,
             fontSize: 23,

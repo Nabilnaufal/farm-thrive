@@ -69,7 +69,7 @@ class HomeTopHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'SoilSense',
+                    'Farm Thrive',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: homeDeepGreen,
                       fontWeight: FontWeight.w800,

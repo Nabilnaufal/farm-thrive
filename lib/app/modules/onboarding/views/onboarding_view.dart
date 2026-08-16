@@ -22,7 +22,7 @@ class _OnboardingViewState extends State<OnboardingView> {
       icon: Icons.sensors_rounded,
       title: 'Kenali Kondisi Tanah',
       description:
-          'Ukur parameter penting tanah menggunakan perangkat IoT SoilSense.',
+          'Ukur parameter penting tanah menggunakan perangkat IoT Farm Thrive.',
       color: homeGreen,
     ),
     _OnboardingItem(
@@ -139,7 +139,7 @@ class _Brand extends StatelessWidget {
         ),
         SizedBox(width: 10),
         Text(
-          'SoilSense',
+          'Farm Thrive',
           style: TextStyle(
             color: homeDeepGreen,
             fontSize: 21,

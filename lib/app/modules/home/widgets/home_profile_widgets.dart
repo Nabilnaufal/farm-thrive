@@ -50,8 +50,8 @@ class HomeProfileWidget extends StatelessWidget {
           items: [
             _MenuItem(
               Icons.info_outline_rounded,
-              'Tentang SoilSense',
-              () => controller.showFeatureInfo('Tentang SoilSense'),
+              'Tentang Farm Thrive',
+              () => controller.showFeatureInfo('Tentang Farm Thrive'),
             ),
             _MenuItem(
               Icons.menu_book_outlined,
