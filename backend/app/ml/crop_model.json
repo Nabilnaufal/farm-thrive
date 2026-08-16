@@ -1,0 +1,365 @@
+{
+  "version": "baseline-centroid-v1",
+  "sources": [
+    "assets/datasets/Crop_recommendation.csv",
+    "assets/datasets/sensor_Crop_Dataset (1).csv"
+  ],
+  "features": [
+    "nitrogen",
+    "phosphorus",
+    "potassium",
+    "temperature",
+    "moisture",
+    "ph",
+    "rainfall"
+  ],
+  "scale": {
+    "nitrogen": 42.15253852875984,
+    "phosphorus": 25.602213775668208,
+    "potassium": 29.42818764006918,
+    "temperature": 9.648784998731609,
+    "moisture": 20.508028681431437,
+    "ph": 1.1237078792619932,
+    "rainfall": 110.36261415195723
+  },
+  "classes": {
+    "apple": {
+      "display_name": "Apel",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 20.8,
+        "phosphorus": 134.22,
+        "potassium": 199.89,
+        "temperature": 22.630942,
+        "moisture": 92.333383,
+        "ph": 5.929663,
+        "rainfall": 112.654779
+      }
+    },
+    "banana": {
+      "display_name": "Pisang",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 100.23,
+        "phosphorus": 82.01,
+        "potassium": 50.05,
+        "temperature": 27.376798,
+        "moisture": 80.358123,
+        "ph": 5.983893,
+        "rainfall": 104.62698
+      }
+    },
+    "blackgram": {
+      "display_name": "Kacang hitam",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 40.02,
+        "phosphorus": 67.47,
+        "potassium": 19.24,
+        "temperature": 29.97334,
+        "moisture": 65.118426,
+        "ph": 7.133952,
+        "rainfall": 67.884151
+      }
+    },
+    "chickpea": {
+      "display_name": "Kacang arab",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 40.09,
+        "phosphorus": 67.79,
+        "potassium": 79.92,
+        "temperature": 18.872847,
+        "moisture": 16.860439,
+        "ph": 7.336957,
+        "rainfall": 80.058977
+      }
+    },
+    "coconut": {
+      "display_name": "Kelapa",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 21.98,
+        "phosphorus": 16.93,
+        "potassium": 30.59,
+        "temperature": 27.409892,
+        "moisture": 94.844272,
+        "ph": 5.976562,
+        "rainfall": 175.686646
+      }
+    },
+    "coffee": {
+      "display_name": "Kopi",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 101.2,
+        "phosphorus": 28.74,
+        "potassium": 29.94,
+        "temperature": 25.540477,
+        "moisture": 58.869846,
+        "ph": 6.790308,
+        "rainfall": 158.066295
+      }
+    },
+    "cotton": {
+      "display_name": "Kapas",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 117.77,
+        "phosphorus": 46.24,
+        "potassium": 19.56,
+        "temperature": 23.988958,
+        "moisture": 79.843474,
+        "ph": 6.912675,
+        "rainfall": 80.398043
+      }
+    },
+    "grapes": {
+      "display_name": "Anggur",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 23.18,
+        "phosphorus": 132.53,
+        "potassium": 200.11,
+        "temperature": 23.849575,
+        "moisture": 81.875228,
+        "ph": 6.025937,
+        "rainfall": 69.611829
+      }
+    },
+    "jute": {
+      "display_name": "Rami",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 78.4,
+        "phosphorus": 46.86,
+        "potassium": 39.99,
+        "temperature": 24.958376,
+        "moisture": 79.639864,
+        "ph": 6.732778,
+        "rainfall": 174.792798
+      }
+    },
+    "kidneybeans": {
+      "display_name": "Kacang merah",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 20.75,
+        "phosphorus": 67.54,
+        "potassium": 20.05,
+        "temperature": 20.115085,
+        "moisture": 21.605357,
+        "ph": 5.749411,
+        "rainfall": 105.919778
+      }
+    },
+    "lentil": {
+      "display_name": "Lentil",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 18.77,
+        "phosphorus": 68.36,
+        "potassium": 19.41,
+        "temperature": 24.509052,
+        "moisture": 64.804785,
+        "ph": 6.927932,
+        "rainfall": 45.680454
+      }
+    },
+    "maize": {
+      "display_name": "Jagung",
+      "samples": 3452,
+      "centroid": {
+        "nitrogen": 78.503408,
+        "phosphorus": 47.051092,
+        "potassium": 53.83003,
+        "temperature": 27.289938,
+        "moisture": 65.021756,
+        "ph": 6.50661,
+        "rainfall": 205.488401
+      }
+    },
+    "mango": {
+      "display_name": "Mangga",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 20.07,
+        "phosphorus": 27.18,
+        "potassium": 29.92,
+        "temperature": 31.20877,
+        "moisture": 50.156573,
+        "ph": 5.766373,
+        "rainfall": 94.704515
+      }
+    },
+    "mothbeans": {
+      "display_name": "Kacang moth",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 21.44,
+        "phosphorus": 48.01,
+        "potassium": 20.23,
+        "temperature": 28.19492,
+        "moisture": 53.160418,
+        "ph": 6.831174,
+        "rainfall": 51.198487
+      }
+    },
+    "mungbean": {
+      "display_name": "Kacang hijau",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 20.99,
+        "phosphorus": 47.28,
+        "potassium": 19.87,
+        "temperature": 28.525775,
+        "moisture": 85.499975,
+        "ph": 6.723957,
+        "rainfall": 48.403601
+      }
+    },
+    "muskmelon": {
+      "display_name": "Melon",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 100.32,
+        "phosphorus": 17.72,
+        "potassium": 50.08,
+        "temperature": 28.663066,
+        "moisture": 92.342802,
+        "ph": 6.358805,
+        "rainfall": 24.689952
+      }
+    },
+    "orange": {
+      "display_name": "Jeruk",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 19.58,
+        "phosphorus": 16.55,
+        "potassium": 10.01,
+        "temperature": 22.765725,
+        "moisture": 92.170209,
+        "ph": 7.016957,
+        "rainfall": 110.474969
+      }
+    },
+    "papaya": {
+      "display_name": "Pepaya",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 49.88,
+        "phosphorus": 59.05,
+        "potassium": 50.04,
+        "temperature": 33.723859,
+        "moisture": 92.403388,
+        "ph": 6.741442,
+        "rainfall": 142.627839
+      }
+    },
+    "pigeonpeas": {
+      "display_name": "Kacang gude",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 20.73,
+        "phosphorus": 67.73,
+        "potassium": 20.29,
+        "temperature": 27.741762,
+        "moisture": 48.061633,
+        "ph": 5.794175,
+        "rainfall": 149.457564
+      }
+    },
+    "pomegranate": {
+      "display_name": "Delima",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 18.87,
+        "phosphorus": 18.75,
+        "potassium": 40.21,
+        "temperature": 21.837842,
+        "moisture": 90.125504,
+        "ph": 6.429172,
+        "rainfall": 107.528442
+      }
+    },
+    "potato": {
+      "display_name": "Kentang",
+      "samples": 3362,
+      "centroid": {
+        "nitrogen": 75.494087,
+        "phosphorus": 47.622115,
+        "potassium": 54.796005,
+        "temperature": 27.744447,
+        "moisture": 64.582532,
+        "ph": 6.500091,
+        "rainfall": 211.642424
+      }
+    },
+    "rice": {
+      "display_name": "Padi",
+      "samples": 3368,
+      "centroid": {
+        "nitrogen": 76.21134,
+        "phosphorus": 47.770843,
+        "potassium": 55.018506,
+        "temperature": 27.246415,
+        "moisture": 64.912191,
+        "ph": 6.508461,
+        "rainfall": 214.695077
+      }
+    },
+    "sugarcane": {
+      "display_name": "Tebu",
+      "samples": 3284,
+      "centroid": {
+        "nitrogen": 77.957123,
+        "phosphorus": 46.910803,
+        "potassium": 55.291079,
+        "temperature": 27.203927,
+        "moisture": 64.915154,
+        "ph": 6.52095,
+        "rainfall": 213.266224
+      }
+    },
+    "tomato": {
+      "display_name": "Tomat",
+      "samples": 3344,
+      "centroid": {
+        "nitrogen": 76.449443,
+        "phosphorus": 47.097117,
+        "potassium": 55.010942,
+        "temperature": 27.580944,
+        "moisture": 65.522739,
+        "ph": 6.4666,
+        "rainfall": 210.685713
+      }
+    },
+    "watermelon": {
+      "display_name": "Semangka",
+      "samples": 100,
+      "centroid": {
+        "nitrogen": 99.42,
+        "phosphorus": 17.0,
+        "potassium": 50.22,
+        "temperature": 25.591767,
+        "moisture": 85.160375,
+        "ph": 6.495778,
+        "rainfall": 50.786219
+      }
+    },
+    "wheat": {
+      "display_name": "Gandum",
+      "samples": 3390,
+      "centroid": {
+        "nitrogen": 78.749702,
+        "phosphorus": 48.459424,
+        "potassium": 55.558955,
+        "temperature": 27.19947,
+        "moisture": 64.954671,
+        "ph": 6.464854,
+        "rainfall": 208.169536
+      }
+    }
+  }
+}

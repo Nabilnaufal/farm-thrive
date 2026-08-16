@@ -1,0 +1,295 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../controllers/home_controller.dart';
+import '../models/measurement_history.dart';
+import 'home_shared_widgets.dart';
+
+class HomeHistoryWidget extends StatelessWidget {
+  const HomeHistoryWidget({required this.controller, super.key});
+
+  final HomeController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return HomePageScaffold(
+      children: [
+        const HomeTopHeader(
+          title: 'Riwayat Pengukuran',
+          subtitle: 'Pantau perubahan kondisi tanah dari waktu ke waktu.',
+          actionIcon: Icons.calendar_month_outlined,
+        ),
+        const SizedBox(height: 16),
+        const _TrendCard(),
+        const SizedBox(height: 22),
+        const HomeSectionHeader(title: 'Pengukuran Terbaru'),
+        const SizedBox(height: 12),
+        ...controller.histories.map(
+          (item) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _HistoryCard(history: item),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrendCard extends StatelessWidget {
+  const _TrendCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeAppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const HomeRoundIcon(
+                icon: Icons.trending_up_rounded,
+                color: homeGreen,
+                background: homeSoftGreen,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Perkembangan Kondisi Tanah',
+                      style: TextStyle(
+                        color: homeInk,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Skor meningkat dari 54 ke 71',
+                      style: TextStyle(color: homeMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 138,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _MiniLineChartPainter(
+                values: const [54, 62, 71],
+                color: homeGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Pengukuran 1',
+                style: TextStyle(
+                  color: homeMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Pengukuran 2',
+                style: TextStyle(
+                  color: homeMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Pengukuran 3',
+                style: TextStyle(
+                  color: homeMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({required this.history});
+
+  final MeasurementHistory history;
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeAppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      history.date,
+                      style: const TextStyle(
+                        color: homeGreen,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      history.fieldName,
+                      style: const TextStyle(
+                        color: homeInk,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              HomeScoreBadge(score: history.score),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(color: homeLine),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _MetricText(label: 'pH', value: history.ph),
+              ),
+              Expanded(
+                child: _MetricText(label: 'N', value: history.nitrogen),
+              ),
+              Expanded(
+                child: _MetricText(label: 'P', value: history.phosphorus),
+              ),
+              Expanded(
+                child: _MetricText(label: 'K', value: history.potassium),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricText extends StatelessWidget {
+  const _MetricText({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: homeMuted,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: homeInk,
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniLineChartPainter extends CustomPainter {
+  const _MiniLineChartPainter({required this.values, required this.color});
+
+  final List<int> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = homeLine
+      ..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) {
+      final y = size.height * (i / 3);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    final minValue = values.reduce(math.min).toDouble() - 8;
+    final maxValue = values.reduce(math.max).toDouble() + 8;
+    final points = [
+      for (var i = 0; i < values.length; i++)
+        Offset(
+          size.width * i / (values.length - 1),
+          size.height -
+              ((values[i] - minValue) / (maxValue - minValue) * size.height),
+        ),
+    ];
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points.skip(1)) {
+      path.lineTo(point.dx, point.dy);
+    }
+    final fillPath = Path.from(path)
+      ..lineTo(points.last.dx, size.height)
+      ..lineTo(points.first.dx, size.height)
+      ..close();
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: .22), color.withValues(alpha: .02)],
+      ).createShader(Offset.zero & size);
+    final linePaint = Paint()
+      ..color = color
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(fillPath, fillPaint);
+    canvas.drawPath(path, linePaint);
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(points[i], 7, Paint()..color = Colors.white);
+      canvas.drawCircle(points[i], 5, Paint()..color = color);
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: '${values[i]}',
+          style: const TextStyle(
+            color: homeDeepGreen,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      textPainter.paint(
+        canvas,
+        Offset(
+          points[i].dx.clamp(0, size.width - textPainter.width),
+          (points[i].dy - 24).clamp(0, size.height - textPainter.height),
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniLineChartPainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.color != color;
+}

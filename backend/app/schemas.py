@@ -1,0 +1,51 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class UserRegistrationRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator('email')
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized.count('@') != 1 or normalized.startswith('@'):
+            raise ValueError('Email tidak valid.')
+        return normalized
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator('email')
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized.count('@') != 1 or normalized.startswith('@'):
+            raise ValueError('Email tidak valid.')
+        return normalized
+
+
+class MeasurementRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    device_id: str = Field(min_length=1, max_length=80)
+    field_name: str = Field(min_length=1, max_length=120)
+    target_crop: str = Field(default='Jagung', min_length=2, max_length=80)
+    measured_at: datetime
+    ph: float
+    moisture: float
+    temperature: float
+    nitrogen: float
+    phosphorus: float
+    potassium: float
+    ec: float | None = None
+    rainfall: float | None = Field(default=None, ge=0, le=2000)

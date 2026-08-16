@@ -1,0 +1,411 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../data/auth_session.dart';
+import '../models/crop_compatibility.dart';
+import '../models/home_dashboard_data.dart';
+import '../models/measurement_history.dart';
+import '../models/soil_parameter.dart';
+import '../models/soil_recommendation.dart';
+
+class HomeProvider extends GetConnect {
+  HomeProvider() {
+    if (_apiBaseUrl.isNotEmpty) {
+      httpClient.baseUrl = _apiBaseUrl;
+    }
+  }
+
+  static const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  bool get isBackendConfigured => _apiBaseUrl.isNotEmpty;
+
+  Future<Map<String, String>> _authenticatedHeaders() async {
+    final token = await AuthSession.readAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi tidak ditemukan. Silakan masuk kembali.');
+    }
+    return {'Authorization': 'Bearer $token'};
+  }
+
+  Future<void> createMeasurement({
+    required String deviceId,
+    required String fieldName,
+    required String targetCrop,
+    required DateTime measuredAt,
+    required double ph,
+    required double moisture,
+    required double temperature,
+    required double nitrogen,
+    required double phosphorus,
+    required double potassium,
+    double? ec,
+    double? rainfall,
+  }) async {
+    if (!isBackendConfigured) {
+      if (kReleaseMode) {
+        throw StateError('Backend online belum dikonfigurasi untuk APK ini.');
+      }
+      return;
+    }
+
+    final response = await post(
+      '/api/v1/measurements',
+      {
+        'device_id': deviceId,
+        'field_name': fieldName,
+        'target_crop': targetCrop,
+        'measured_at': measuredAt.toIso8601String(),
+        'ph': ph,
+        'moisture': moisture,
+        'temperature': temperature,
+        'nitrogen': nitrogen,
+        'phosphorus': phosphorus,
+        'potassium': potassium,
+        'ec': ec,
+        'rainfall': rainfall,
+      },
+      contentType: 'application/json',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk) {
+      throw StateError(
+        'Pengukuran tidak dapat disimpan. Kode respons: ${response.statusCode ?? '-'}',
+      );
+    }
+  }
+
+  Future<HomeDashboardData> fetchDashboard() async {
+    if (_apiBaseUrl.isNotEmpty) {
+      final response = await get(
+        '/api/v1/dashboard',
+        headers: await _authenticatedHeaders(),
+      );
+      if (response.isOk && response.body is Map) {
+        final dashboard = _asMap(response.body);
+        final latest = dashboard['latest_measurement'];
+        if (latest is Map) {
+          return _fromDashboard(dashboard);
+        }
+      }
+    } else if (kReleaseMode) {
+      throw StateError('Backend online belum dikonfigurasi untuk APK ini.');
+    }
+
+    // Useful while the API is not started, and for Flutter widget tests.
+    return const HomeDashboardData(
+      soilScore: 62,
+      soilStatus: 'Perlu Perbaikan',
+      soilDescription:
+          'Beberapa parameter tanah masih membutuhkan perhatian sebelum digunakan untuk penanaman.',
+      analysisSummary: 'Analisis berbasis aturan ahli tervalidasi',
+      targetCrop: 'Jagung',
+      parameters: [
+        SoilParameter(
+          name: 'pH',
+          value: '5.4',
+          unit: '',
+          status: 'Rendah',
+          icon: Icons.science_outlined,
+          color: Color(0xFFE2A400),
+          recommendedRange: '5.5-6.5',
+        ),
+        SoilParameter(
+          name: 'Moisture',
+          value: '48',
+          unit: '%',
+          status: 'Optimal',
+          icon: Icons.water_drop_outlined,
+          color: Color(0xFF1F9D72),
+          recommendedRange: '30-60%',
+        ),
+        SoilParameter(
+          name: 'Nitrogen',
+          value: '24',
+          unit: 'mg/kg',
+          status: 'Rendah',
+          icon: Icons.grass_outlined,
+          color: Color(0xFFD86C50),
+          recommendedRange: '40-60 mg/kg',
+        ),
+        SoilParameter(
+          name: 'Phosphorus',
+          value: '32',
+          unit: 'mg/kg',
+          status: 'Sedang',
+          icon: Icons.spa_outlined,
+          color: Color(0xFFE2A400),
+          recommendedRange: '20-40 mg/kg',
+        ),
+        SoilParameter(
+          name: 'Potassium',
+          value: '41',
+          unit: 'mg/kg',
+          status: 'Optimal',
+          icon: Icons.eco_outlined,
+          color: Color(0xFF1F9D72),
+          recommendedRange: '30-50 mg/kg',
+        ),
+        SoilParameter(
+          name: 'Temperature',
+          value: '29',
+          unit: 'C',
+          status: 'Normal',
+          icon: Icons.thermostat_outlined,
+          color: Color(0xFF2F80ED),
+          recommendedRange: '24-32 C',
+        ),
+      ],
+      recommendations: [
+        SoilRecommendation(
+          priority: 'Prioritas Tinggi',
+          title: 'Perbaiki kondisi pH tanah',
+          reason:
+              'Nilai pH tanah berada di bawah rentang yang direkomendasikan.',
+          action:
+              'Pertimbangkan bahan pembenah tanah sesuai rekomendasi ahli dan kondisi lahan.',
+          color: Color(0xFFD86C50),
+          icon: Icons.priority_high_rounded,
+        ),
+        SoilRecommendation(
+          priority: 'Prioritas Tinggi',
+          title: 'Tingkatkan kandungan Nitrogen',
+          reason: 'Kandungan nitrogen terdeteksi berada pada kategori rendah.',
+          action:
+              'Gunakan sumber nitrogen sesuai dosis dan jenis tanaman yang akan dibudidayakan.',
+          color: Color(0xFFD86C50),
+          icon: Icons.grass_outlined,
+        ),
+        SoilRecommendation(
+          priority: 'Prioritas Sedang',
+          title: 'Pantau kebutuhan Kalium',
+          reason:
+              'Kalium masih perlu dipantau agar stabil pada rentang optimal.',
+          action:
+              'Lakukan pemupukan kalium bertahap sesuai kebutuhan tanaman dan rekomendasi ahli.',
+          color: Color(0xFFE2A400),
+          icon: Icons.eco_outlined,
+        ),
+      ],
+      histories: [
+        MeasurementHistory(
+          date: '14 Agustus 2026',
+          fieldName: 'Tanah Lahan A',
+          score: 62,
+          status: 'Perlu Perbaikan',
+          ph: '5.4',
+          nitrogen: '24',
+          phosphorus: '32',
+          potassium: '18',
+        ),
+        MeasurementHistory(
+          date: '13 Agustus 2026',
+          fieldName: 'Tanah Lahan A',
+          score: 54,
+          status: 'Perlu Perbaikan',
+          ph: '5.1',
+          nitrogen: '20',
+          phosphorus: '29',
+          potassium: '16',
+        ),
+        MeasurementHistory(
+          date: '10 Agustus 2026',
+          fieldName: 'Tanah Sawah 01',
+          score: 71,
+          status: 'Cukup Siap',
+          ph: '5.8',
+          nitrogen: '38',
+          phosphorus: '35',
+          potassium: '31',
+        ),
+      ],
+      cropCompatibility: [
+        CropCompatibility(
+          name: 'Padi',
+          score: 72,
+          note:
+              'Kondisi tanah cukup sesuai setelah pH dan nitrogen diperbaiki.',
+          limitingParameters: ['pH', 'Nitrogen'],
+        ),
+        CropCompatibility(
+          name: 'Jagung',
+          score: 78,
+          note: 'Kondisi tanah cukup sesuai dengan beberapa perbaikan awal.',
+          limitingParameters: ['pH', 'Nitrogen'],
+        ),
+        CropCompatibility(
+          name: 'Cabai',
+          score: 65,
+          note: 'Perbaiki parameter pembatas sebelum penanaman.',
+          limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
+        ),
+        CropCompatibility(
+          name: 'Tomat',
+          score: 68,
+          note: 'Perbaiki parameter pembatas sebelum penanaman.',
+          limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
+        ),
+        CropCompatibility(
+          name: 'Kedelai',
+          score: 74,
+          note: 'Kondisi tanah cukup sesuai setelah perbaikan awal.',
+          limitingParameters: ['pH', 'Kalium'],
+        ),
+        CropCompatibility(
+          name: 'Sayuran',
+          score: 67,
+          note: 'Perbaiki parameter pembatas sebelum penanaman.',
+          limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
+        ),
+      ],
+    );
+  }
+
+  HomeDashboardData _fromDashboard(Map<String, dynamic> dashboard) {
+    final latest = _asMap(dashboard['latest_measurement']);
+    final analysis = _asMap(latest['analysis']);
+    final history = _asMapList(dashboard['history']);
+
+    return HomeDashboardData(
+      soilScore: _asInt(analysis['soil_score']),
+      soilStatus: _asMap(analysis['condition'])['label']?.toString() ?? '-',
+      soilDescription:
+          _asMap(analysis['condition'])['description']?.toString() ?? '',
+      analysisSummary:
+          analysis['analysis_method'] == 'expert_knowledge_rules_v1'
+          ? 'Analisis berbasis aturan ahli tervalidasi'
+          : 'Hasil analisis tanah',
+      targetCrop: analysis['target_crop']?.toString() ?? 'Jagung',
+      parameters: _asMapList(
+        analysis['parameters'],
+      ).map(_parameterFromApi).toList(),
+      recommendations: _asMapList(
+        analysis['recommendations'],
+      ).map(_recommendationFromApi).toList(),
+      histories: history.map(_historyFromApi).toList(),
+      cropCompatibility: _asMapList(
+        analysis['crop_compatibility'],
+      ).map(_cropCompatibilityFromApi).toList(),
+      mlCropRecommendation: _mlCropRecommendationFromApi(
+        analysis['ml_crop_recommendation'],
+      ),
+    );
+  }
+
+  SoilParameter _parameterFromApi(Map<String, dynamic> item) {
+    final name = item['name']?.toString() ?? 'Parameter';
+    final status = item['status']?.toString() ?? 'Tidak diketahui';
+    final value = item['value'];
+    final color = switch (status) {
+      'Optimal' => const Color(0xFF1F9D72),
+      'Rendah' when name == 'pH' => const Color(0xFFE2A400),
+      'Rendah' || 'Tinggi' => const Color(0xFFD86C50),
+      _ => const Color(0xFF66736C),
+    };
+
+    return SoilParameter(
+      name: name,
+      value: _formatValue(value),
+      unit: item['unit']?.toString() ?? '',
+      status: status,
+      icon: _parameterIcon(item['key']?.toString()),
+      color: color,
+      recommendedRange: item['recommended_range']?.toString() ?? '-',
+    );
+  }
+
+  SoilRecommendation _recommendationFromApi(Map<String, dynamic> item) {
+    final priority = item['priority']?.toString() ?? 'Sedang';
+    final basis = _asMap(item['basis']);
+    final parameter = basis['parameter']?.toString();
+    final isHigh = priority == 'Tinggi';
+    return SoilRecommendation(
+      priority: 'Prioritas $priority',
+      title: item['title']?.toString() ?? 'Rekomendasi perbaikan',
+      reason: item['reason']?.toString() ?? '',
+      action: item['action']?.toString() ?? '',
+      color: isHigh ? const Color(0xFFD86C50) : const Color(0xFFE2A400),
+      icon: _parameterIconForName(parameter),
+      basis: RecommendationBasis(
+        parameter: parameter ?? 'Parameter tanah',
+        actualValue: _formatValue(basis['actual_value']),
+        targetRange: basis['target_range']?.toString() ?? '-',
+        rule: basis['rule']?.toString() ?? '',
+      ),
+    );
+  }
+
+  CropCompatibility _cropCompatibilityFromApi(Map<String, dynamic> item) =>
+      CropCompatibility(
+        name: item['name']?.toString() ?? 'Tanaman',
+        score: _asInt(item['suitability_score']),
+        note: item['note']?.toString() ?? 'Hasil kesesuaian belum tersedia.',
+        limitingParameters: (item['limiting_parameters'] as List? ?? const [])
+            .map((value) => value.toString())
+            .toList(),
+      );
+
+  MlCropRecommendation? _mlCropRecommendationFromApi(dynamic value) {
+    final item = _asMap(value);
+    if (item['status'] != 'ready' || item['predicted_crop'] == null) {
+      return null;
+    }
+    return MlCropRecommendation(
+      crop: item['predicted_crop'].toString(),
+      confidence: (item['confidence'] as num?)?.toDouble() ?? 0,
+      modelVersion: item['model_version']?.toString() ?? '-',
+    );
+  }
+
+  MeasurementHistory _historyFromApi(Map<String, dynamic> item) {
+    final analysis = _asMap(item['analysis']);
+    final measurement = _asMap(item['measurement']);
+    return MeasurementHistory(
+      date: item['measured_at']?.toString() ?? '-',
+      fieldName: item['field_name']?.toString() ?? 'Lahan tanpa nama',
+      score: _asInt(analysis['soil_score']),
+      status: _asMap(analysis['condition'])['label']?.toString() ?? '-',
+      ph: _formatValue(measurement['ph']),
+      nitrogen: _formatValue(measurement['nitrogen']),
+      phosphorus: _formatValue(measurement['phosphorus']),
+      potassium: _formatValue(measurement['potassium']),
+    );
+  }
+
+  static Map<String, dynamic> _asMap(dynamic value) => value is Map
+      ? value.map((key, value) => MapEntry(key.toString(), value))
+      : const {};
+
+  static List<Map<String, dynamic>> _asMapList(dynamic value) =>
+      value is List ? value.whereType<Map>().map(_asMap).toList() : const [];
+
+  static int _asInt(dynamic value) =>
+      value is num ? value.round() : int.tryParse(value?.toString() ?? '') ?? 0;
+
+  static String _formatValue(dynamic value) {
+    if (value is num && value % 1 == 0) return value.toInt().toString();
+    return value?.toString() ?? '-';
+  }
+
+  static IconData _parameterIcon(String? key) => switch (key) {
+    'ph' => Icons.science_outlined,
+    'moisture' => Icons.water_drop_outlined,
+    'temperature' => Icons.thermostat_outlined,
+    'nitrogen' => Icons.grass_outlined,
+    'phosphorus' => Icons.spa_outlined,
+    'potassium' => Icons.eco_outlined,
+    'ec' => Icons.bolt_outlined,
+    _ => Icons.analytics_outlined,
+  };
+
+  static IconData _parameterIconForName(String? name) => switch (name) {
+    'pH' => Icons.science_outlined,
+    'Kelembapan' => Icons.water_drop_outlined,
+    'Suhu' => Icons.thermostat_outlined,
+    'Nitrogen' => Icons.grass_outlined,
+    'Fosfor' => Icons.spa_outlined,
+    'Kalium' => Icons.eco_outlined,
+    'EC' => Icons.bolt_outlined,
+    _ => Icons.priority_high_rounded,
+  };
+}
