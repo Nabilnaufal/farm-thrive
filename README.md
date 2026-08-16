@@ -34,6 +34,13 @@ restart/redeploy. Gunakan ini untuk demo atau uji coba. Untuk penggunaan nyata,
 pindahkan database ke database terkelola dan paket berbayar setelah aplikasi
 mulai dipakai.
 
+Render dapat meminta metode pembayaran untuk verifikasi workspace baru. Pastikan
+service tetap memakai plan `free`, tidak menambahkan persistent disk, dan tidak
+membuat database berbayar. Free instance tidak otomatis menjadi berbayar, tetapi
+Render dapat mengenakan biaya penggunaan tambahan bila payment method tersedia
+dan batas penggunaan terlampaui; tanpa payment method, layanan biasanya
+dinonaktifkan saat batas tercapai.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
