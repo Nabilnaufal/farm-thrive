@@ -30,6 +30,11 @@ password_service = PasswordService()
 token_service = TokenService()
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# Vercel's serverless runtime may not issue an ASGI lifespan event for every
+# cold start. Initialise its temporary SQLite location eagerly when deployed.
+if os.getenv('VERCEL'):
+    repository.initialize()
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):

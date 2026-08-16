@@ -41,6 +41,23 @@ Render dapat mengenakan biaya penggunaan tambahan bila payment method tersedia
 dan batas penggunaan terlampaui; tanpa payment method, layanan biasanya
 dinonaktifkan saat batas tercapai.
 
+## Alternatif Vercel Hobby
+
+Jika Render meminta kartu, backend juga sudah memiliki entrypoint Vercel di
+`app.py`. Hubungkan repository ini ke Vercel sebagai project Python dan set
+environment variables berikut:
+
+```text
+SOILSENSE_ENV=production
+SOILSENSE_JWT_SECRET=<rahasia-acak>
+SOILSENSE_CORS_ORIGINS=*
+SOILSENSE_DATABASE_PATH=/tmp/soilsense.db
+```
+
+Vercel Hobby cocok untuk demo/pengujian. Fungsi FastAPI bersifat serverless dan
+SQLite di `/tmp` tidak permanen. Setelah deployment, gunakan URL Vercel saat
+build APK. Dokumentasi resmi: [FastAPI di Vercel](https://vercel.com/docs/frameworks/backend/fastapi).
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
