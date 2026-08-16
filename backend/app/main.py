@@ -57,6 +57,16 @@ app.add_middleware(
 )
 
 
+@app.get('/')
+def root() -> dict[str, str]:
+    return {
+        'name': 'SoilSense API',
+        'status': 'ok',
+        'health': '/health',
+        'docs': '/docs',
+    }
+
+
 @app.get('/health')
 def health() -> dict[str, str]:
     return {'status': 'ok'}
