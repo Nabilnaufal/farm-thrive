@@ -23,12 +23,19 @@ class AuthController extends GetxController {
     if (!(formKey.currentState?.validate() ?? false)) return;
     isSubmitting.value = true;
     try {
-      await provider.authenticate(
+      final result = await provider.authenticate(
         isRegistering: isRegistering.value,
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+      if (result.requiresEmailConfirmation) {
+        showAppSnackbar(
+          'Cek email Anda',
+          'Akun berhasil dibuat. Konfirmasi email terlebih dahulu, lalu masuk.',
+        );
+        return;
+      }
       Get.offAllNamed(Routes.home);
     } on StateError catch (error) {
       showAppSnackbar('Autentikasi gagal', error.message);

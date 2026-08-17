@@ -1,6 +1,6 @@
 # SoilSense backend
 
-API ini menerima hasil sensor atau input dummy sementara, memvalidasinya, menyimpan data dalam SQLite, dan menjalankan analisis kondisi tanah. Rekomendasi perbaikan dihasilkan oleh aturan berbasis pengetahuan ahli yang dapat ditinjau (`expert_knowledge_rules_v1`), bukan oleh model AI yang mengarang dosis pupuk. Model baseline rekomendasi tanaman dilatih dari dataset lokal dan berjalan di backend.
+API ini menerima hasil sensor atau input dummy sementara, memvalidasinya, menyimpan data ke Supabase Auth/PostgreSQL, dan menjalankan analisis kondisi tanah. Rekomendasi perbaikan dihasilkan oleh aturan berbasis pengetahuan ahli yang dapat ditinjau (`expert_knowledge_rules_v1`), bukan oleh model AI yang mengarang dosis pupuk. Model baseline rekomendasi tanaman dilatih dari dataset lokal dan berjalan di backend.
 
 Sebelum pengukuran, pengguna memilih tanaman target. Backend menyesuaikan rentang
 pH, kelembapan, suhu, N, P, K, dan EC untuk Padi, Jagung, Cabai, Tomat, Kedelai,
@@ -23,10 +23,9 @@ di Bash, Zsh, maupun Fish. Jika ingin mengaktifkannya di Fish, gunakan
 
 Dokumentasi interaktif tersedia di `http://localhost:8000/docs`.
 
-Database lokal yang dipakai adalah SQLite pada `backend/data/soilsense.db`.
-Tabel `users` menyimpan akun (kata sandi di-hash menggunakan scrypt), sedangkan
-tabel `measurements` menyimpan data ukur dan hasil analisis milik masing-masing
-akun.
+Set environment variables dari `backend/.env.example` sebelum menjalankan
+backend lokal. Schema dan Row Level Security tersedia di
+`supabase/migrations/20260817000000_farm_thrive.sql`.
 
 ## Model rekomendasi tanaman
 
@@ -65,9 +64,8 @@ ke API, kemudian memuat ulang dashboard, analisis, dan riwayat dari backend.
 - `GET /api/v1/measurements/{id}` — detail pengukuran dan analisisnya.
 - `GET /api/v1/dashboard` — data terbaru dan riwayat untuk dashboard Flutter.
 
-File `render.yaml` dan `backend/Dockerfile` disediakan untuk deployment backend
-ke Render atau layanan container sejenis. Setelah deploy, masukkan URL service
-tersebut ketika build APK:
+Setelah Vercel terhubung ke environment Supabase, masukkan URL service tersebut
+ketika build APK:
 
 ```bash
 flutter build apk --release --dart-define=API_BASE_URL=https://alamat-api-anda.example
@@ -105,7 +103,9 @@ PYTHONPATH=. python -m unittest discover -s tests -v
 
 ## Catatan produksi
 
-Sebelum deployment: tetapkan origin CORS yang eksplisit, tambahkan autentikasi per pengguna/perangkat, migrasikan SQLite ke database terkelola bila dibutuhkan, dan versi-kan rentang aturan dengan persetujuan ahli tanah lokal.
+Sebelum deployment: tetapkan origin CORS yang eksplisit, pastikan RLS aktif,
+jangan pernah memasukkan `SUPABASE_SECRET_KEY` ke aplikasi Flutter, dan
+versi-kan rentang aturan dengan persetujuan ahli tanah lokal.
 
 Untuk Flutter Web, header autentikasi sudah diizinkan. Di lingkungan produksi,
 batasi origin CORS secara eksplisit, misalnya:

@@ -1,52 +1,39 @@
 from __future__ import annotations
 
 import os
-from contextlib import asynccontextmanager
 from dataclasses import asdict
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.middleware.cors import CORSMiddleware
 
 from .domain import MeasurementInput, MeasurementValidationError, SoilAnalysisEngine
-from .repository import MeasurementRepository
-from .schemas import LoginRequest, MeasurementRequest, UserRegistrationRequest
-from .security import PasswordService, TokenService, TokenValidationError
-
-
-database_path = os.getenv(
-    'SOILSENSE_DATABASE_PATH',
-    str(Path(__file__).resolve().parents[1] / 'data' / 'soilsense.db'),
+from .repository import (
+    SupabaseConfigurationError,
+    SupabaseError,
+    SupabaseRepository,
 )
+from .schemas import LoginRequest, MeasurementRequest, UserRegistrationRequest
+
+
 cors_origins = [
     origin.strip()
     for origin in os.getenv('SOILSENSE_CORS_ORIGINS', '*').split(',')
     if origin.strip()
 ]
-repository = MeasurementRepository(database_path)
+try:
+    repository: SupabaseRepository | None = SupabaseRepository.from_environment()
+    supabase_configuration_error: str | None = None
+except SupabaseConfigurationError as error:
+    repository = None
+    supabase_configuration_error = str(error)
 engine = SoilAnalysisEngine()
-password_service = PasswordService()
-token_service = TokenService()
 bearer_scheme = HTTPBearer(auto_error=False)
-
-# Vercel's serverless runtime may not issue an ASGI lifespan event for every
-# cold start. Initialise its temporary SQLite location eagerly when deployed.
-if os.getenv('VERCEL'):
-    repository.initialize()
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    repository.initialize()
-    yield
-
 
 app = FastAPI(
     title='SoilSense API',
     version='1.0.0',
     description='API pengukuran dan analisis kondisi tanah berbasis aturan ahli.',
-    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -69,7 +56,19 @@ def root() -> dict[str, str]:
 
 @app.get('/health')
 def health() -> dict[str, str]:
-    return {'status': 'ok'}
+    return {
+        'status': 'ok' if repository is not None else 'configuration_required',
+        'storage': 'supabase',
+    }
+
+
+def _repository() -> SupabaseRepository:
+    if repository is None:
+        raise HTTPException(
+            status_code=503,
+            detail=supabase_configuration_error or 'Supabase belum dikonfigurasi.',
+        )
+    return repository
 
 
 def current_user(
@@ -78,43 +77,46 @@ def current_user(
     if credentials is None or credentials.scheme.lower() != 'bearer':
         raise HTTPException(status_code=401, detail='Autentikasi diperlukan.')
     try:
-        user_id = token_service.verify(credentials.credentials)
-    except TokenValidationError as error:
+        return _repository().get_authenticated_user(credentials.credentials)
+    except SupabaseError as error:
         raise HTTPException(status_code=401, detail=str(error)) from error
-    user = repository.get_user(user_id)
-    if user is None:
-        raise HTTPException(status_code=401, detail='Sesi tidak valid.')
-    return user
 
 
-def _auth_response(user: dict) -> dict:
-    token, expires_at = token_service.create(user['id'])
+def _auth_response(session: dict) -> dict:
+    access_token = session.get('access_token')
+    user = session['user']
+    if not access_token:
+        return {
+            'requires_email_confirmation': True,
+            'message': 'Akun dibuat. Buka email Anda untuk konfirmasi, lalu masuk.',
+            'user': user,
+        }
     return {
-        'access_token': token,
+        'access_token': access_token,
         'token_type': 'bearer',
-        'expires_at': expires_at,
-        'user': {'id': user['id'], 'name': user['name'], 'email': user['email']},
+        'expires_in': session.get('expires_in'),
+        'user': user,
     }
 
 
 @app.post('/api/v1/auth/register', status_code=status.HTTP_201_CREATED)
 def register(request: UserRegistrationRequest) -> dict:
-    if repository.get_user_by_email(request.email) is not None:
-        raise HTTPException(status_code=409, detail='Email sudah terdaftar.')
-    user = repository.create_user(
-        name=request.name.strip(),
-        email=request.email,
-        password_hash=password_service.hash(request.password),
-    )
-    return _auth_response(user)
+    try:
+        session = _repository().register(
+            name=request.name.strip(), email=request.email, password=request.password,
+        )
+        return _auth_response(session)
+    except SupabaseError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.post('/api/v1/auth/login')
 def login(request: LoginRequest) -> dict:
-    user = repository.get_user_by_email(request.email)
-    if user is None or not password_service.verify(request.password, user['password_hash']):
-        raise HTTPException(status_code=401, detail='Email atau kata sandi salah.')
-    return _auth_response(user)
+    try:
+        session = _repository().login(email=request.email, password=request.password)
+        return _auth_response(session)
+    except SupabaseError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from error
 
 
 @app.get('/api/v1/auth/me')
@@ -141,7 +143,7 @@ def create_measurement(
     except MeasurementValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    return repository.save(
+    return _repository().save(
         user_id=user['id'],
         device_id=request.device_id,
         field_name=request.field_name,
@@ -155,12 +157,12 @@ def create_measurement(
 def list_measurements(
     limit: int = Query(default=20, ge=1, le=100), user: dict = Depends(current_user),
 ) -> list[dict]:
-    return repository.list(user_id=user['id'], limit=limit)
+    return _repository().list(user_id=user['id'], limit=limit)
 
 
 @app.get('/api/v1/measurements/{measurement_id}')
 def get_measurement(measurement_id: int, user: dict = Depends(current_user)) -> dict:
-    measurement = repository.get(measurement_id, user_id=user['id'])
+    measurement = _repository().get(measurement_id, user_id=user['id'])
     if measurement is None:
         raise HTTPException(status_code=404, detail='Pengukuran tidak ditemukan.')
     return measurement
@@ -168,12 +170,12 @@ def get_measurement(measurement_id: int, user: dict = Depends(current_user)) -> 
 
 @app.get('/api/v1/dashboard')
 def dashboard(user: dict = Depends(current_user)) -> dict:
-    latest = repository.latest(user_id=user['id'])
+    latest = _repository().latest(user_id=user['id'])
     return {
         'device': {
             'id': latest['device_id'] if latest else None,
             'status': 'connected' if latest else 'unknown',
         },
         'latest_measurement': latest,
-        'history': repository.list(user_id=user['id'], limit=10),
+        'history': _repository().list(user_id=user['id'], limit=10),
     }

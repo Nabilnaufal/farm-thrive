@@ -11,7 +11,7 @@ class AuthProvider extends GetConnect {
 
   bool get isBackendConfigured => _apiBaseUrl.isNotEmpty;
 
-  Future<void> authenticate({
+  Future<AuthenticationResult> authenticate({
     required bool isRegistering,
     required String name,
     required String email,
@@ -39,6 +39,9 @@ class AuthProvider extends GetConnect {
         'Autentikasi tidak dapat diproses (HTTP ${response.statusCode}).',
       );
     }
+    if (body['requires_email_confirmation'] == true) {
+      return const AuthenticationResult(requiresEmailConfirmation: true);
+    }
     final token = body['access_token']?.toString();
     if (token == null || token.isEmpty) {
       throw StateError('Server tidak mengembalikan token sesi.');
@@ -49,5 +52,12 @@ class AuthProvider extends GetConnect {
       final name = user['name']?.toString().trim();
       if (name != null && name.isNotEmpty) await AuthSession.saveUserName(name);
     }
+    return const AuthenticationResult();
   }
+}
+
+class AuthenticationResult {
+  const AuthenticationResult({this.requiresEmailConfirmation = false});
+
+  final bool requiresEmailConfirmation;
 }

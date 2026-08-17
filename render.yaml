@@ -7,11 +7,11 @@ services:
     dockerContext: ./backend
     healthCheckPath: /health
     envVars:
-      - key: SOILSENSE_ENV
-        value: production
-      - key: SOILSENSE_JWT_SECRET
-        generateValue: true
       - key: SOILSENSE_CORS_ORIGINS
         sync: false
-      - key: SOILSENSE_DATABASE_PATH
-        value: /var/lib/soilsense/soilsense.db
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

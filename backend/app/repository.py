@@ -1,149 +1,241 @@
+"""Supabase-backed persistence and authentication gateway."""
+
 from __future__ import annotations
 
 import json
-import sqlite3
-from contextlib import contextmanager
+import os
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 
-class MeasurementRepository:
-    def __init__(self, database_path: str) -> None:
-        self._database_path = database_path
+class SupabaseError(RuntimeError):
+    """Raised when Supabase rejects a request or cannot be reached."""
 
-    def initialize(self) -> None:
-        Path(self._database_path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connection() as connection:
-            connection.execute(
-                '''
-                CREATE TABLE IF NOT EXISTS measurements (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER,
-                    device_id TEXT NOT NULL,
-                    field_name TEXT NOT NULL,
-                    measured_at TEXT NOT NULL,
-                    payload_json TEXT NOT NULL,
-                    analysis_json TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )
-                ''',
+
+class SupabaseConfigurationError(SupabaseError):
+    """Raised when the server's Supabase credentials are absent."""
+
+
+HttpTransport = Callable[[Request], tuple[int, Any]]
+
+
+class SupabaseRepository:
+    """Keeps application data in Supabase Auth and PostgreSQL.
+
+    The secret key is used only on the FastAPI server. Flutter receives a user
+    access token and never receives privileged database credentials.
+    """
+
+    def __init__(
+        self,
+        *,
+        project_url: str,
+        publishable_key: str,
+        secret_key: str,
+        transport: HttpTransport | None = None,
+    ) -> None:
+        self._project_url = project_url.rstrip('/')
+        self._publishable_key = publishable_key
+        self._secret_key = secret_key
+        self._transport = transport or _urlopen_transport
+
+    @classmethod
+    def from_environment(cls) -> 'SupabaseRepository':
+        project_url = os.getenv('SUPABASE_URL', '').strip()
+        publishable_key = os.getenv('SUPABASE_PUBLISHABLE_KEY', '').strip()
+        secret_key = os.getenv('SUPABASE_SECRET_KEY', '').strip()
+        missing = [
+            name for name, value in (
+                ('SUPABASE_URL', project_url),
+                ('SUPABASE_PUBLISHABLE_KEY', publishable_key),
+                ('SUPABASE_SECRET_KEY', secret_key),
+            ) if not value
+        ]
+        if missing:
+            raise SupabaseConfigurationError(
+                f'Environment variable Supabase belum diatur: {", ".join(missing)}.',
             )
-            connection.execute(
-                '''
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    email TEXT NOT NULL UNIQUE,
-                    password_hash TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )
-                ''',
-            )
-            columns = {
-                row['name']
-                for row in connection.execute('PRAGMA table_info(measurements)')
-            }
-            if 'user_id' not in columns:
-                connection.execute('ALTER TABLE measurements ADD COLUMN user_id INTEGER')
+        return cls(
+            project_url=project_url,
+            publishable_key=publishable_key,
+            secret_key=secret_key,
+        )
 
-    def create_user(
-        self, *, name: str, email: str, password_hash: str,
+    def register(self, *, name: str, email: str, password: str) -> dict[str, Any]:
+        response = self._request(
+            'POST',
+            '/auth/v1/signup',
+            key=self._publishable_key,
+            payload={
+                'email': email,
+                'password': password,
+                'data': {'name': name},
+            },
+        )
+        return self._auth_response(response)
+
+    def login(self, *, email: str, password: str) -> dict[str, Any]:
+        response = self._request(
+            'POST',
+            '/auth/v1/token?grant_type=password',
+            key=self._publishable_key,
+            payload={'email': email, 'password': password},
+        )
+        return self._auth_response(response)
+
+    def get_authenticated_user(self, access_token: str) -> dict[str, Any]:
+        user = self._request(
+            'GET',
+            '/auth/v1/user',
+            key=self._publishable_key,
+            bearer_token=access_token,
+        )
+        if not isinstance(user, dict) or not user.get('id'):
+            raise SupabaseError('Sesi Supabase tidak valid.')
+        metadata = user.get('user_metadata')
+        name = metadata.get('name') if isinstance(metadata, dict) else None
+        return {
+            'id': str(user['id']),
+            'name': str(name or user.get('email') or 'Pengguna'),
+            'email': str(user.get('email') or ''),
+        }
+
+    def save(
+        self,
+        *,
+        user_id: str,
+        device_id: str,
+        field_name: str,
+        measured_at: str,
+        payload: dict[str, Any],
+        analysis: dict[str, Any],
     ) -> dict[str, Any]:
-        created_at = datetime.now(UTC).isoformat()
-        with self._connection() as connection:
-            cursor = connection.execute(
-                '''
-                INSERT INTO users (name, email, password_hash, created_at)
-                VALUES (?, ?, ?, ?)
-                ''',
-                (name, email, password_hash, created_at),
-            )
-            user_id = cursor.lastrowid
-        return self.get_user(user_id)
+        rows = self._request(
+            'POST',
+            '/rest/v1/measurements',
+            key=self._secret_key,
+            payload={
+                'user_id': user_id,
+                'device_id': device_id,
+                'field_name': field_name,
+                'measured_at': measured_at,
+                'payload': payload,
+                'analysis': analysis,
+            },
+            headers={'Prefer': 'return=representation'},
+        )
+        if not isinstance(rows, list) or not rows:
+            raise SupabaseError('Supabase tidak mengembalikan pengukuran yang disimpan.')
+        return self._row_to_dict(rows[0])
 
-    def get_user(self, user_id: int) -> dict[str, Any] | None:
-        with self._connection() as connection:
-            row = connection.execute('SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
-        return self._user_row_to_dict(row) if row else None
+    def get(self, measurement_id: int, *, user_id: str) -> dict[str, Any] | None:
+        rows = self._measurements(
+            {'id': f'eq.{measurement_id}', 'user_id': f'eq.{user_id}', 'limit': '1'},
+        )
+        return self._row_to_dict(rows[0]) if rows else None
 
-    def get_user_by_email(self, email: str) -> dict[str, Any] | None:
-        with self._connection() as connection:
-            row = connection.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-        return self._user_row_to_dict(row) if row else None
-
-    def save(self, *, user_id: int, device_id: str, field_name: str, measured_at: str,
-             payload: dict[str, Any], analysis: dict[str, Any]) -> dict[str, Any]:
-        created_at = datetime.now(UTC).isoformat()
-        with self._connection() as connection:
-            cursor = connection.execute(
-                '''
-                INSERT INTO measurements
-                (user_id, device_id, field_name, measured_at, payload_json, analysis_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ''',
-                (user_id, device_id, field_name, measured_at, json.dumps(payload),
-                 json.dumps(analysis), created_at),
-            )
-            row_id = cursor.lastrowid
-        return self.get(row_id, user_id=user_id)
-
-    def get(self, measurement_id: int, *, user_id: int) -> dict[str, Any] | None:
-        with self._connection() as connection:
-            row = connection.execute(
-                'SELECT * FROM measurements WHERE id = ? AND user_id = ?',
-                (measurement_id, user_id),
-            ).fetchone()
-        return self._row_to_dict(row) if row else None
-
-    def list(self, *, user_id: int, limit: int = 20) -> list[dict[str, Any]]:
-        with self._connection() as connection:
-            rows = connection.execute(
-                '''
-                SELECT * FROM measurements
-                WHERE user_id = ?
-                ORDER BY measured_at DESC, id DESC LIMIT ?
-                ''',
-                (user_id, limit),
-            ).fetchall()
+    def list(self, *, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        rows = self._measurements({
+            'user_id': f'eq.{user_id}',
+            'order': 'measured_at.desc,id.desc',
+            'limit': str(limit),
+        })
         return [self._row_to_dict(row) for row in rows]
 
-    def latest(self, *, user_id: int) -> dict[str, Any] | None:
+    def latest(self, *, user_id: str) -> dict[str, Any] | None:
         records = self.list(user_id=user_id, limit=1)
         return records[0] if records else None
 
-    def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self._database_path)
-        connection.row_factory = sqlite3.Row
-        return connection
+    def _measurements(self, parameters: dict[str, str]) -> list[dict[str, Any]]:
+        query = urlencode(parameters)
+        response = self._request(
+            'GET',
+            f'/rest/v1/measurements?{query}',
+            key=self._secret_key,
+        )
+        if not isinstance(response, list):
+            raise SupabaseError('Respons data pengukuran dari Supabase tidak valid.')
+        return [row for row in response if isinstance(row, dict)]
 
-    @contextmanager
-    def _connection(self):
-        connection = self._connect()
+    def _auth_response(self, response: Any) -> dict[str, Any]:
+        if not isinstance(response, dict):
+            raise SupabaseError('Respons autentikasi dari Supabase tidak valid.')
+        user = response.get('user')
+        if not isinstance(user, dict) or not user.get('id'):
+            raise SupabaseError('Supabase tidak mengembalikan data pengguna.')
+        metadata = user.get('user_metadata')
+        name = metadata.get('name') if isinstance(metadata, dict) else None
+        return {
+            'access_token': response.get('access_token'),
+            'expires_in': response.get('expires_in'),
+            'user': {
+                'id': str(user['id']),
+                'name': str(name or user.get('email') or 'Pengguna'),
+                'email': str(user.get('email') or ''),
+            },
+        }
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        key: str,
+        payload: dict[str, Any] | None = None,
+        bearer_token: str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> Any:
+        request_headers = {
+            'apikey': key,
+            'Accept': 'application/json',
+            **(headers or {}),
+        }
+        if bearer_token:
+            request_headers['Authorization'] = f'Bearer {bearer_token}'
+        elif key == self._secret_key:
+            request_headers['Authorization'] = f'Bearer {key}'
+        data = None
+        if payload is not None:
+            request_headers['Content-Type'] = 'application/json'
+            data = json.dumps(payload, separators=(',', ':')).encode('utf-8')
+        request = Request(
+            f'{self._project_url}{path}', data=data, headers=request_headers, method=method,
+        )
         try:
-            yield connection
-            connection.commit()
-        finally:
-            connection.close()
+            _, response = self._transport(request)
+            return response
+        except HTTPError as error:
+            raise SupabaseError(_read_error(error)) from error
+        except URLError as error:
+            raise SupabaseError('Tidak dapat terhubung ke layanan Supabase.') from error
 
     @staticmethod
-    def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    def _row_to_dict(row: dict[str, Any]) -> dict[str, Any]:
         return {
-            'id': row['id'],
-            'device_id': row['device_id'],
-            'field_name': row['field_name'],
-            'measured_at': row['measured_at'],
-            'measurement': json.loads(row['payload_json']),
-            'analysis': json.loads(row['analysis_json']),
-            'created_at': row['created_at'],
+            'id': row.get('id'),
+            'device_id': row.get('device_id'),
+            'field_name': row.get('field_name'),
+            'measured_at': row.get('measured_at'),
+            'measurement': row.get('payload') or {},
+            'analysis': row.get('analysis') or {},
+            'created_at': row.get('created_at') or datetime.now(UTC).isoformat(),
         }
 
-    @staticmethod
-    def _user_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
-        return {
-            'id': row['id'],
-            'name': row['name'],
-            'email': row['email'],
-            'password_hash': row['password_hash'],
-            'created_at': row['created_at'],
-        }
+
+def _urlopen_transport(request: Request) -> tuple[int, Any]:
+    with urlopen(request, timeout=10) as response:  # noqa: S310 - configured by operator.
+        content = response.read().decode('utf-8')
+        return response.status, json.loads(content) if content else None
+
+
+def _read_error(error: HTTPError) -> str:
+    try:
+        payload = json.loads(error.read().decode('utf-8'))
+        if isinstance(payload, dict):
+            return str(payload.get('msg') or payload.get('message') or payload.get('error_description') or 'Permintaan ke Supabase ditolak.')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        pass
+    return 'Permintaan ke Supabase ditolak.'
