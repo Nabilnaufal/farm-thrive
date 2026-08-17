@@ -45,23 +45,39 @@ class AuthController extends GetxController {
         password: passwordController.text,
       );
       if (result.requiresEmailConfirmation) {
-        isAwaitingEmailVerification.value = true;
-        otpController.clear();
-        showAppSnackbar(
-          'Kode verifikasi dikirim',
-          'Masukkan kode dari email untuk mengaktifkan akun Anda.',
+        _showOtpEntry(
+          title: 'Kode verifikasi dikirim',
+          message: 'Masukkan kode dari email untuk mengaktifkan akun Anda.',
           tone: AppSnackbarTone.success,
         );
         return;
       }
       Get.offAllNamed(Routes.home);
     } on StateError catch (error) {
+      if (isRegistering.value) {
+        _showOtpEntry(
+          title: 'Periksa email Anda',
+          message:
+              'Jika kode OTP sudah diterima, masukkan kode tersebut untuk mengaktifkan akun. Jika belum ada, tunggu sebentar lalu daftar kembali.',
+          tone: AppSnackbarTone.info,
+        );
+        return;
+      }
       showAppSnackbar(
         'Belum dapat masuk',
         error.message,
         tone: AppSnackbarTone.error,
       );
     } catch (_) {
+      if (isRegistering.value) {
+        _showOtpEntry(
+          title: 'Periksa email Anda',
+          message:
+              'Jika kode OTP sudah diterima, masukkan kode tersebut untuk mengaktifkan akun. Jika belum ada, tunggu sebentar lalu daftar kembali.',
+          tone: AppSnackbarTone.info,
+        );
+        return;
+      }
       showAppSnackbar(
         'Koneksi belum tersedia',
         'Periksa koneksi internet Anda, lalu coba lagi.',
@@ -70,6 +86,16 @@ class AuthController extends GetxController {
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  void _showOtpEntry({
+    required String title,
+    required String message,
+    required AppSnackbarTone tone,
+  }) {
+    isAwaitingEmailVerification.value = true;
+    otpController.clear();
+    showAppSnackbar(title, message, tone: tone);
   }
 
   Future<void> _verifyEmailOtp() async {

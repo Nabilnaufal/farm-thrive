@@ -43,7 +43,7 @@ class AuthView extends GetView<AuthController> {
                       const SizedBox(height: 8),
                       Text(
                         controller.isAwaitingEmailVerification.value
-                            ? 'Kami mengirim kode 6 digit ke ${controller.emailController.text.trim()}.'
+                            ? 'Kami mengirim kode 8 digit ke ${controller.emailController.text.trim()}.'
                             : 'Simpan riwayat lahan dan pengukuran Anda dengan aman.',
                         style: const TextStyle(color: homeMuted, height: 1.4),
                       ),
@@ -56,7 +56,7 @@ class AuthView extends GetView<AuthController> {
                           autofillHints: const [AutofillHints.oneTimeCode],
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(6),
+                            LengthLimitingTextInputFormatter(8),
                           ],
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -66,8 +66,8 @@ class AuthView extends GetView<AuthController> {
                             letterSpacing: 10,
                           ),
                           validator: (value) =>
-                              value == null || value.length != 6
-                              ? 'Masukkan 6 digit kode verifikasi.'
+                              value == null || value.length != 8
+                              ? 'Masukkan 8 digit kode verifikasi.'
                               : null,
                           decoration: InputDecoration(
                             labelText: 'Kode verifikasi',
