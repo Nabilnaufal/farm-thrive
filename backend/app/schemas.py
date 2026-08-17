@@ -49,3 +49,20 @@ class MeasurementRequest(BaseModel):
     potassium: float
     ec: float | None = None
     rainfall: float | None = Field(default=None, ge=0, le=2000)
+
+
+class ChecklistUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    completed: list[int] = Field(default_factory=list, max_length=20)
+
+
+class ProfileUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    name: str | None = Field(default=None, min_length=2, max_length=80)
+    field_name: str | None = Field(default=None, min_length=1, max_length=120)
+    field_area: str | None = Field(default=None, max_length=80)
+    field_location: str | None = Field(default=None, max_length=160)
+    field_crop: str | None = Field(default=None, max_length=80)
+    soil_type: str | None = Field(default=None, max_length=80)

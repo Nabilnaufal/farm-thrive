@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../controllers/home_controller.dart';
 import '../models/measurement_history.dart';
@@ -25,10 +26,27 @@ class HomeHistoryWidget extends StatelessWidget {
         const SizedBox(height: 22),
         const HomeSectionHeader(title: 'Pengukuran Terbaru'),
         const SizedBox(height: 12),
-        ...controller.histories.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _HistoryCard(history: item),
+        Obx(
+          () => Column(
+            children: [
+              for (final item in controller.histories)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _HistoryCard(
+                    history: item,
+                    onTap: () => controller.openHistory(item),
+                    onDelete: () => controller.deleteHistory(item),
+                  ),
+                ),
+              if (controller.histories.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'Belum ada riwayat pengukuran.',
+                    style: TextStyle(color: homeMuted),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -123,64 +141,100 @@ class _TrendCard extends StatelessWidget {
 }
 
 class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.history});
+  const _HistoryCard({
+    required this.history,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final MeasurementHistory history;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return HomeAppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: HomeAppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      history.date,
-                      style: const TextStyle(
-                        color: homeGreen,
-                        fontWeight: FontWeight.w900,
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          history.date,
+                          style: const TextStyle(
+                            color: homeGreen,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          history.fieldName,
+                          style: const TextStyle(
+                            color: homeInk,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      history.fieldName,
-                      style: const TextStyle(
-                        color: homeInk,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  HomeScoreBadge(score: history.score),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    onPressed: onDelete,
+                    tooltip: 'Hapus riwayat',
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    color: const Color(0xFFD86C50),
+                  ),
+                ],
               ),
-              HomeScoreBadge(score: history.score),
+              const SizedBox(height: 12),
+              const Divider(color: homeLine),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricText(label: 'pH', value: history.ph),
+                  ),
+                  Expanded(
+                    child: _MetricText(label: 'N', value: history.nitrogen),
+                  ),
+                  Expanded(
+                    child: _MetricText(label: 'P', value: history.phosphorus),
+                  ),
+                  Expanded(
+                    child: _MetricText(label: 'K', value: history.potassium),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Ketuk untuk melihat hasil lengkap',
+                    style: TextStyle(
+                      color: homeGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_rounded, color: homeGreen, size: 16),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(color: homeLine),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _MetricText(label: 'pH', value: history.ph),
-              ),
-              Expanded(
-                child: _MetricText(label: 'N', value: history.nitrogen),
-              ),
-              Expanded(
-                child: _MetricText(label: 'P', value: history.phosphorus),
-              ),
-              Expanded(
-                child: _MetricText(label: 'K', value: history.potassium),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

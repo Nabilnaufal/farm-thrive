@@ -112,6 +112,7 @@ class SupabaseRepository:
         measured_at: str,
         payload: dict[str, Any],
         analysis: dict[str, Any],
+        checklist: list[int] | None = None,
     ) -> dict[str, Any]:
         rows = self._request(
             'POST',
@@ -124,6 +125,7 @@ class SupabaseRepository:
                 'measured_at': measured_at,
                 'payload': payload,
                 'analysis': analysis,
+                'checklist': checklist or [2, 3],
             },
             headers={'Prefer': 'return=representation'},
         )
@@ -136,6 +138,57 @@ class SupabaseRepository:
             {'id': f'eq.{measurement_id}', 'user_id': f'eq.{user_id}', 'limit': '1'},
         )
         return self._row_to_dict(rows[0]) if rows else None
+
+    def update_checklist(
+        self, measurement_id: int, *, user_id: str, completed: list[int],
+    ) -> dict[str, Any] | None:
+        rows = self._request(
+            'PATCH',
+            f'/rest/v1/measurements?id=eq.{measurement_id}&user_id=eq.{user_id}',
+            key=self._secret_key,
+            payload={'checklist': completed},
+            headers={'Prefer': 'return=representation'},
+        )
+        return self._row_to_dict(rows[0]) if isinstance(rows, list) and rows else None
+
+    def delete(self, measurement_id: int, *, user_id: str) -> bool:
+        self._request(
+            'DELETE',
+            f'/rest/v1/measurements?id=eq.{measurement_id}&user_id=eq.{user_id}',
+            key=self._secret_key,
+        )
+        return True
+
+    def get_profile(self, *, user_id: str) -> dict[str, Any]:
+        rows = self._request(
+            'GET',
+            f'/rest/v1/profiles?id=eq.{user_id}&limit=1',
+            key=self._secret_key,
+        )
+        if isinstance(rows, list) and rows:
+            return rows[0]
+        return {'id': user_id, 'name': 'Pengguna'}
+
+    def update_profile(self, *, user_id: str, values: dict[str, Any]) -> dict[str, Any]:
+        rows = self._request(
+            'PATCH',
+            f'/rest/v1/profiles?id=eq.{user_id}',
+            key=self._secret_key,
+            payload=values,
+            headers={'Prefer': 'return=representation'},
+        )
+        if isinstance(rows, list) and rows:
+            return rows[0]
+        rows = self._request(
+            'POST',
+            '/rest/v1/profiles',
+            key=self._secret_key,
+            payload={'id': user_id, **values},
+            headers={'Prefer': 'return=representation'},
+        )
+        if isinstance(rows, list) and rows:
+            return rows[0]
+        raise SupabaseError('Profil tidak dapat diperbarui.')
 
     def list(self, *, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
         rows = self._measurements({
@@ -225,6 +278,7 @@ class SupabaseRepository:
 
     @staticmethod
     def _row_to_dict(row: dict[str, Any]) -> dict[str, Any]:
+        checklist = row.get('checklist')
         return {
             'id': row.get('id'),
             'device_id': row.get('device_id'),
@@ -232,6 +286,7 @@ class SupabaseRepository:
             'measured_at': row.get('measured_at'),
             'measurement': row.get('payload') or {},
             'analysis': row.get('analysis') or {},
+            'checklist': [2, 3] if checklist is None else checklist,
             'created_at': row.get('created_at') or datetime.now(UTC).isoformat(),
         }
 

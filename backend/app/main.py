@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import asdict
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -13,7 +13,13 @@ from .repository import (
     SupabaseError,
     SupabaseRepository,
 )
-from .schemas import LoginRequest, MeasurementRequest, UserRegistrationRequest
+from .schemas import (
+    ChecklistUpdateRequest,
+    LoginRequest,
+    MeasurementRequest,
+    ProfileUpdateRequest,
+    UserRegistrationRequest,
+)
 
 
 cors_origins = [
@@ -39,7 +45,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=False,
-    allow_methods=['GET', 'POST'],
+    allow_methods=['GET', 'POST', 'PATCH', 'DELETE'],
     allow_headers=['Authorization', 'Content-Type'],
 )
 
@@ -143,6 +149,20 @@ def create_measurement(
     except MeasurementValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
+    field_profile = _repository().get_profile(user_id=user['id'])
+    analysis['field_context'] = {
+        'field_name': request.field_name,
+        'field_area': field_profile.get('field_area', ''),
+        'field_location': field_profile.get('field_location', ''),
+        'field_crop': analysis['target_crop'],
+        'soil_type': field_profile.get('soil_type', ''),
+        'note': (
+            'Target tanaman dari profil lahan digunakan untuk menentukan '
+            'rentang parameter pH dan hara. Luas, lokasi, serta jenis tanah '
+            'dicatat sebagai konteks dan perlu divalidasi bersama ahli setempat.'
+        ),
+    }
+
     return _repository().save(
         user_id=user['id'],
         device_id=request.device_id,
@@ -151,6 +171,21 @@ def create_measurement(
         payload={**asdict(measurement), 'target_crop': request.target_crop},
         analysis=analysis,
     )
+
+
+@app.patch('/api/v1/measurements/{measurement_id}/checklist')
+def update_measurement_checklist(
+    measurement_id: int,
+    request: ChecklistUpdateRequest,
+    user: dict = Depends(current_user),
+) -> dict:
+    completed = sorted({item for item in request.completed if 0 <= item <= 4})
+    measurement = _repository().update_checklist(
+        measurement_id, user_id=user['id'], completed=completed,
+    )
+    if measurement is None:
+        raise HTTPException(status_code=404, detail='Pengukuran tidak ditemukan.')
+    return measurement
 
 
 @app.get('/api/v1/measurements')
@@ -166,6 +201,32 @@ def get_measurement(measurement_id: int, user: dict = Depends(current_user)) -> 
     if measurement is None:
         raise HTTPException(status_code=404, detail='Pengukuran tidak ditemukan.')
     return measurement
+
+
+@app.delete('/api/v1/measurements/{measurement_id}', status_code=status.HTTP_204_NO_CONTENT)
+def delete_measurement(
+    measurement_id: int, user: dict = Depends(current_user),
+) -> Response:
+    measurement = _repository().get(measurement_id, user_id=user['id'])
+    if measurement is None:
+        raise HTTPException(status_code=404, detail='Pengukuran tidak ditemukan.')
+    _repository().delete(measurement_id, user_id=user['id'])
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get('/api/v1/profile')
+def profile(user: dict = Depends(current_user)) -> dict:
+    return _repository().get_profile(user_id=user['id'])
+
+
+@app.patch('/api/v1/profile')
+def update_profile(
+    request: ProfileUpdateRequest, user: dict = Depends(current_user),
+) -> dict:
+    values = request.model_dump(exclude_none=True)
+    if not values:
+        return _repository().get_profile(user_id=user['id'])
+    return _repository().update_profile(user_id=user['id'], values=values)
 
 
 @app.get('/api/v1/dashboard')

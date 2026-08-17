@@ -20,12 +20,19 @@ class HomeAnalysisWidget extends StatelessWidget {
       }
       return HomePageScaffold(
         children: [
-          const HomeTopHeader(
-            title: 'Analisis Tanah',
-            subtitle:
-                'Hasil analisis dibuat dari data pengukuran dan rekomendasi ahli.',
-            actionIcon: Icons.insights_rounded,
-          ),
+          Obx(() {
+            final isHistory = controller.selectedHistoryId.value != null;
+            return HomeTopHeader(
+              title: isHistory ? 'Detail Analisis' : 'Analisis Tanah',
+              subtitle: isHistory
+                  ? 'Hasil pengukuran ${controller.historyTitle.value} dan checklist perbaikannya.'
+                  : 'Hasil analisis dibuat dari data pengukuran dan rekomendasi ahli.',
+              actionIcon: isHistory
+                  ? Icons.arrow_back_rounded
+                  : Icons.insights_rounded,
+              onAction: isHistory ? () => controller.changeTab(3) : null,
+            );
+          }),
           const SizedBox(height: 16),
           const _AnalysisStatusCard(),
           const SizedBox(height: 16),
@@ -36,6 +43,10 @@ class HomeAnalysisWidget extends StatelessWidget {
             description: controller.soilDescription.value,
             confidence: controller.analysisSummary.value,
           ),
+          if (controller.analysisContext.value.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _FieldContextCard(text: controller.analysisContext.value),
+          ],
           if (controller.mlCropRecommendation.value
               case final recommendation?) ...[
             const SizedBox(height: 16),
@@ -69,6 +80,47 @@ class HomeAnalysisWidget extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+class _FieldContextCard extends StatelessWidget {
+  const _FieldContextCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeAppCard(
+      color: const Color(0xFFF5EFE3),
+      borderColor: const Color(0xFFE9DCC3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const HomeRoundIcon(
+            icon: Icons.landscape_outlined,
+            color: homeDeepGreen,
+            background: Colors.white,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Konteks Lahan',
+                  style: TextStyle(color: homeInk, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  text,
+                  style: const TextStyle(color: homeMuted, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

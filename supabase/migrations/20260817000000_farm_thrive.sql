@@ -4,6 +4,11 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null default 'Pengguna',
+  field_name text not null default 'Lahan Saya',
+  field_area text not null default 'Belum diatur',
+  field_location text not null default 'Belum diatur',
+  field_crop text not null default 'Belum dipilih',
+  soil_type text not null default 'Belum diatur',
   created_at timestamptz not null default now()
 );
 
@@ -15,8 +20,16 @@ create table if not exists public.measurements (
   measured_at timestamptz not null,
   payload jsonb not null,
   analysis jsonb not null,
+  checklist jsonb not null default '[2, 3]'::jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists field_name text not null default 'Lahan Saya';
+alter table public.profiles add column if not exists field_area text not null default 'Belum diatur';
+alter table public.profiles add column if not exists field_location text not null default 'Belum diatur';
+alter table public.profiles add column if not exists field_crop text not null default 'Belum dipilih';
+alter table public.profiles add column if not exists soil_type text not null default 'Belum diatur';
+alter table public.measurements add column if not exists checklist jsonb not null default '[2, 3]'::jsonb;
 
 create index if not exists measurements_user_measured_at_idx
   on public.measurements (user_id, measured_at desc, id desc);
@@ -45,6 +58,17 @@ create policy "Users can create their own measurements"
   on public.measurements for insert to authenticated
   with check ((select auth.uid()) = user_id);
 
+drop policy if exists "Users can update their own measurements" on public.measurements;
+create policy "Users can update their own measurements"
+  on public.measurements for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can delete their own measurements" on public.measurements;
+create policy "Users can delete their own measurements"
+  on public.measurements for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
 -- Keep a profile row synchronized with every Supabase Auth user.
 create or replace function public.handle_new_user()
 returns trigger
@@ -63,4 +87,3 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
-

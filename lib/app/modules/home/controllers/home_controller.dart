@@ -32,6 +32,7 @@ class HomeController extends GetxController {
   final soilStatus = ''.obs;
   final soilDescription = ''.obs;
   final analysisSummary = ''.obs;
+  final analysisContext = ''.obs;
   final userName = 'Pengguna Farm Thrive'.obs;
   final deviceConnection = DeviceConnection.connected.obs;
   final checkedPreparation = <int>{2, 3}.obs;
@@ -46,6 +47,14 @@ class HomeController extends GetxController {
   final isLoading = true.obs;
   final isSavingMeasurement = false.obs;
   final isAnalyzingMeasurement = false.obs;
+  final isSavingProfile = false.obs;
+  final selectedHistoryId = RxnInt();
+  final historyTitle = ''.obs;
+  final fieldName = 'Lahan Saya'.obs;
+  final fieldArea = 'Belum diatur'.obs;
+  final fieldLocation = 'Belum diatur'.obs;
+  final fieldCrop = 'Belum dipilih'.obs;
+  final soilType = 'Belum diatur'.obs;
   var _currentMeasurementSaved = false;
 
   final phInputController = TextEditingController(text: '5.42');
@@ -68,6 +77,17 @@ class HomeController extends GetxController {
   Future<void> loadUserProfile() async {
     final savedName = await AuthSession.readUserName();
     if (savedName != null && savedName.isNotEmpty) userName.value = savedName;
+    try {
+      final profile = await provider.fetchProfile();
+      if (profile.isEmpty) return;
+      _applyProfile(profile);
+      if (profile['name'] case final name? when name.isNotEmpty) {
+        userName.value = name;
+        await AuthSession.saveUserName(name);
+      }
+    } catch (_) {
+      // Profile data is optional; the dashboard remains usable when unavailable.
+    }
   }
 
   Future<void> loadDashboard() async {
@@ -77,6 +97,7 @@ class HomeController extends GetxController {
     soilStatus.value = data.soilStatus;
     soilDescription.value = data.soilDescription;
     analysisSummary.value = data.analysisSummary;
+    analysisContext.value = data.analysisContext;
     selectedCrop.value = data.targetCrop;
     parameters.assignAll(data.parameters);
     recommendations.assignAll(data.recommendations);
@@ -135,6 +156,11 @@ class HomeController extends GetxController {
   }
 
   void startMeasurement() {
+    selectedHistoryId.value = null;
+    historyTitle.value = '';
+    if (_isSupportedCrop(fieldCrop.value)) {
+      selectedCrop.value = fieldCrop.value;
+    }
     if (deviceConnection.value != DeviceConnection.connected) {
       showAppSnackbar(
         'Perangkat belum siap',
@@ -173,6 +199,8 @@ class HomeController extends GetxController {
 
   void resetMeasurement() {
     _currentMeasurementSaved = false;
+    selectedHistoryId.value = null;
+    historyTitle.value = '';
     measurementStage.value = MeasurementStage.prepare;
   }
 
@@ -181,7 +209,7 @@ class HomeController extends GetxController {
 
     isSavingMeasurement.value = true;
     try {
-      await provider.createMeasurement(
+      final id = await provider.createMeasurement(
         deviceId: 'SOIL-001',
         fieldName: fieldNameInputController.text.trim().isEmpty
             ? 'Tanah Lahan A'
@@ -198,6 +226,7 @@ class HomeController extends GetxController {
         rainfall: _optionalValue(rainfallInputController),
       );
       _currentMeasurementSaved = true;
+      selectedHistoryId.value = id;
       await loadDashboard();
       showAppSnackbar(
         'Pengukuran tersimpan',
@@ -228,6 +257,104 @@ class HomeController extends GetxController {
 
   void selectCrop(String crop) => selectedCrop.value = crop;
 
+  Future<void> openHistory(MeasurementHistory history) async {
+    var detail = history;
+    if (!history.hasDetails && history.id != null) {
+      try {
+        detail = await provider.fetchMeasurement(history.id!);
+      } catch (_) {
+        showAppSnackbar(
+          'Riwayat belum dapat dibuka',
+          'Periksa koneksi internet, lalu coba lagi.',
+          tone: AppSnackbarTone.error,
+        );
+        return;
+      }
+    }
+    _applyHistory(detail);
+    selectedHistoryId.value = detail.id;
+    historyTitle.value = detail.fieldName;
+    changeTab(2);
+  }
+
+  Future<void> deleteHistory(MeasurementHistory history) async {
+    if (history.id == null) {
+      showAppSnackbar(
+        'Riwayat tidak dapat dihapus',
+        'Riwayat contoh hanya tersedia untuk tampilan aplikasi.',
+        tone: AppSnackbarTone.info,
+      );
+      return;
+    }
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Hapus riwayat?'),
+        content: Text(
+          'Hasil pengukuran ${history.fieldName} akan dihapus permanen dari akun Anda.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Get.back(result: true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFD86C50),
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await provider.deleteMeasurement(history.id!);
+      histories.removeWhere((item) => item.id == history.id);
+      if (selectedHistoryId.value == history.id) {
+        selectedHistoryId.value = null;
+        historyTitle.value = '';
+        changeTab(3);
+      }
+      showAppSnackbar(
+        'Riwayat dihapus',
+        'Data pengukuran telah dihapus dari akun Anda.',
+        tone: AppSnackbarTone.success,
+      );
+    } catch (_) {
+      showAppSnackbar(
+        'Riwayat belum terhapus',
+        'Periksa koneksi internet, lalu coba lagi.',
+        tone: AppSnackbarTone.error,
+      );
+    }
+  }
+
+  Future<void> saveProfile(Map<String, String> values) async {
+    isSavingProfile.value = true;
+    try {
+      final profile = await provider.updateProfile(values);
+      _applyProfile(profile);
+      if (profile['name'] case final name? when name.isNotEmpty) {
+        userName.value = name;
+        await AuthSession.saveUserName(name);
+      }
+      showAppSnackbar(
+        'Profil diperbarui',
+        'Informasi akun dan lahan berhasil disimpan.',
+        tone: AppSnackbarTone.success,
+      );
+    } catch (_) {
+      showAppSnackbar(
+        'Profil belum tersimpan',
+        'Periksa koneksi internet, lalu coba lagi.',
+        tone: AppSnackbarTone.error,
+      );
+    } finally {
+      isSavingProfile.value = false;
+    }
+  }
+
   CropCompatibility? get selectedCropCompatibility {
     for (final crop in cropCompatibility) {
       if (crop.name == selectedCrop.value) return crop;
@@ -236,6 +363,7 @@ class HomeController extends GetxController {
   }
 
   void togglePreparation(int index) {
+    final previous = Set<int>.from(checkedPreparation);
     final next = Set<int>.from(checkedPreparation);
     if (next.contains(index)) {
       next.remove(index);
@@ -243,7 +371,65 @@ class HomeController extends GetxController {
       next.add(index);
     }
     checkedPreparation.assignAll(next);
+    final measurementId = selectedHistoryId.value;
+    if (measurementId == null) return;
+    provider.updateChecklist(measurementId, next).catchError((_) {
+      checkedPreparation.assignAll(previous);
+      showAppSnackbar(
+        'Checklist belum tersimpan',
+        'Perubahan tetap bisa dicoba lagi setelah koneksi pulih.',
+        tone: AppSnackbarTone.error,
+      );
+    });
   }
+
+  void _applyHistory(MeasurementHistory history) {
+    soilScore.value = history.score;
+    soilStatus.value = history.status;
+    soilDescription.value = history.description;
+    analysisSummary.value = history.analysisSummary;
+    analysisContext.value = history.analysisContext;
+    selectedCrop.value = history.targetCrop;
+    if (history.parameters.isNotEmpty) parameters.assignAll(history.parameters);
+    if (history.recommendations.isNotEmpty) {
+      recommendations.assignAll(history.recommendations);
+    }
+    if (history.cropCompatibility.isNotEmpty) {
+      cropCompatibility.assignAll(history.cropCompatibility);
+    }
+    mlCropRecommendation.value = history.mlCropRecommendation;
+    checkedPreparation.assignAll(history.checklist);
+    measurementAt.value = history.measuredAt;
+    fieldNameInputController.text = history.fieldName;
+  }
+
+  void _applyProfile(Map<String, String> profile) {
+    fieldName.value = profile['field_name']?.isNotEmpty == true
+        ? profile['field_name']!
+        : fieldName.value;
+    fieldArea.value = profile['field_area']?.isNotEmpty == true
+        ? profile['field_area']!
+        : fieldArea.value;
+    fieldLocation.value = profile['field_location']?.isNotEmpty == true
+        ? profile['field_location']!
+        : fieldLocation.value;
+    fieldCrop.value = profile['field_crop']?.isNotEmpty == true
+        ? profile['field_crop']!
+        : fieldCrop.value;
+    soilType.value = profile['soil_type']?.isNotEmpty == true
+        ? profile['soil_type']!
+        : soilType.value;
+    fieldNameInputController.text = fieldName.value;
+  }
+
+  static bool _isSupportedCrop(String crop) => const {
+    'Padi',
+    'Jagung',
+    'Cabai',
+    'Tomat',
+    'Kedelai',
+    'Sayuran',
+  }.contains(crop);
 
   Map<String, double>? _readMeasurementValues() {
     final required = {

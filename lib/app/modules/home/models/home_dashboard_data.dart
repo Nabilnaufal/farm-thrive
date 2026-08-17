@@ -9,6 +9,7 @@ class HomeDashboardData {
     required this.soilStatus,
     required this.soilDescription,
     required this.analysisSummary,
+    this.analysisContext = '',
     required this.targetCrop,
     required this.parameters,
     required this.recommendations,
@@ -21,6 +22,7 @@ class HomeDashboardData {
   final String soilStatus;
   final String soilDescription;
   final String analysisSummary;
+  final String analysisContext;
   final String targetCrop;
   final List<SoilParameter> parameters;
   final List<SoilRecommendation> recommendations;

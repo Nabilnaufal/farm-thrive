@@ -28,7 +28,7 @@ class HomeProvider extends GetConnect {
     return {'Authorization': 'Bearer $token'};
   }
 
-  Future<void> createMeasurement({
+  Future<int?> createMeasurement({
     required String deviceId,
     required String fieldName,
     required String targetCrop,
@@ -48,7 +48,7 @@ class HomeProvider extends GetConnect {
           'Layanan pengukuran belum tersedia. Silakan coba lagi nanti.',
         );
       }
-      return;
+      return null;
     }
 
     final response = await post(
@@ -75,6 +75,90 @@ class HomeProvider extends GetConnect {
         'Pengukuran tidak dapat disimpan. Kode respons: ${response.statusCode ?? '-'}',
       );
     }
+    final body = _asMap(response.body);
+    final id = body['id'];
+    return id is num ? id.toInt() : int.tryParse(id?.toString() ?? '');
+  }
+
+  Future<MeasurementHistory> fetchMeasurement(int id) async {
+    if (!isBackendConfigured) {
+      throw StateError('Detail pengukuran belum tersedia.');
+    }
+    final response = await get(
+      '/api/v1/measurements/$id',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk || response.body is! Map) {
+      throw StateError('Detail pengukuran tidak dapat dimuat.');
+    }
+    return _historyFromApi(_asMap(response.body));
+  }
+
+  Future<void> updateChecklist(int id, Set<int> completed) async {
+    if (!isBackendConfigured) return;
+    final response = await patch(
+      '/api/v1/measurements/$id/checklist',
+      {'completed': completed.toList()..sort()},
+      contentType: 'application/json',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk) {
+      throw StateError('Checklist belum dapat disimpan.');
+    }
+  }
+
+  Future<void> deleteMeasurement(int id) async {
+    if (!isBackendConfigured) {
+      throw StateError('Penghapusan riwayat belum tersedia.');
+    }
+    final response = await delete(
+      '/api/v1/measurements/$id',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk) {
+      throw StateError('Riwayat belum dapat dihapus.');
+    }
+  }
+
+  Future<Map<String, String>> fetchProfile() async {
+    if (!isBackendConfigured) return const {};
+    final response = await get(
+      '/api/v1/profile',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk || response.body is! Map) {
+      throw StateError('Profil belum dapat dimuat.');
+    }
+    final profile = _asMap(response.body);
+    return {
+      for (final key in [
+        'name',
+        'field_name',
+        'field_area',
+        'field_location',
+        'field_crop',
+        'soil_type',
+      ])
+        key: profile[key]?.toString() ?? '',
+    };
+  }
+
+  Future<Map<String, String>> updateProfile(Map<String, String> values) async {
+    if (!isBackendConfigured) return values;
+    final response = await patch(
+      '/api/v1/profile',
+      values,
+      contentType: 'application/json',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk || response.body is! Map) {
+      throw StateError('Profil belum dapat disimpan.');
+    }
+    final profile = _asMap(response.body);
+    return {
+      for (final entry in values.entries)
+        entry.key: profile[entry.key]?.toString() ?? entry.value,
+    };
   }
 
   Future<HomeDashboardData> fetchDashboard() async {
@@ -85,10 +169,7 @@ class HomeProvider extends GetConnect {
       );
       if (response.isOk && response.body is Map) {
         final dashboard = _asMap(response.body);
-        final latest = dashboard['latest_measurement'];
-        if (latest is Map) {
-          return _fromDashboard(dashboard);
-        }
+        return _fromDashboard(dashboard);
       }
     } else if (kReleaseMode) {
       throw StateError(
@@ -279,6 +360,7 @@ class HomeProvider extends GetConnect {
           analysis['analysis_method'] == 'expert_knowledge_rules_v1'
           ? 'Analisis berbasis aturan ahli tervalidasi'
           : 'Hasil analisis tanah',
+      analysisContext: _fieldContextText(analysis['field_context']),
       targetCrop: analysis['target_crop']?.toString() ?? 'Jagung',
       parameters: _asMapList(
         analysis['parameters'],
@@ -364,15 +446,46 @@ class HomeProvider extends GetConnect {
   MeasurementHistory _historyFromApi(Map<String, dynamic> item) {
     final analysis = _asMap(item['analysis']);
     final measurement = _asMap(item['measurement']);
+    final condition = _asMap(analysis['condition']);
+    final rawChecklist = item['checklist'];
+    final checklist = rawChecklist is List
+        ? rawChecklist
+              .whereType<num>()
+              .map((value) => value.toInt())
+              .where((value) => value >= 0 && value <= 4)
+              .toSet()
+        : const {2, 3};
     return MeasurementHistory(
-      date: item['measured_at']?.toString() ?? '-',
+      id: _asIntOrNull(item['id']),
+      measuredAt: DateTime.tryParse(item['measured_at']?.toString() ?? ''),
+      date: _formatMeasurementDate(item['measured_at']),
       fieldName: item['field_name']?.toString() ?? 'Lahan tanpa nama',
       score: _asInt(analysis['soil_score']),
-      status: _asMap(analysis['condition'])['label']?.toString() ?? '-',
+      status: condition['label']?.toString() ?? '-',
       ph: _formatValue(measurement['ph']),
       nitrogen: _formatValue(measurement['nitrogen']),
       phosphorus: _formatValue(measurement['phosphorus']),
       potassium: _formatValue(measurement['potassium']),
+      description: condition['description']?.toString() ?? '',
+      analysisSummary:
+          analysis['analysis_method'] == 'expert_knowledge_rules_v1'
+          ? 'Analisis berbasis aturan ahli tervalidasi'
+          : 'Hasil analisis tanah',
+      analysisContext: _fieldContextText(analysis['field_context']),
+      targetCrop: analysis['target_crop']?.toString() ?? 'Jagung',
+      parameters: _asMapList(
+        analysis['parameters'],
+      ).map(_parameterFromApi).toList(),
+      recommendations: _asMapList(
+        analysis['recommendations'],
+      ).map(_recommendationFromApi).toList(),
+      cropCompatibility: _asMapList(
+        analysis['crop_compatibility'],
+      ).map(_cropCompatibilityFromApi).toList(),
+      mlCropRecommendation: _mlCropRecommendationFromApi(
+        analysis['ml_crop_recommendation'],
+      ),
+      checklist: checklist,
     );
   }
 
@@ -386,9 +499,53 @@ class HomeProvider extends GetConnect {
   static int _asInt(dynamic value) =>
       value is num ? value.round() : int.tryParse(value?.toString() ?? '') ?? 0;
 
+  static int? _asIntOrNull(dynamic value) =>
+      value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
   static String _formatValue(dynamic value) {
     if (value is num && value % 1 == 0) return value.toInt().toString();
     return value?.toString() ?? '-';
+  }
+
+  static String _formatMeasurementDate(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (date == null) return value?.toString() ?? '-';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '${date.day} ${months[date.month - 1]} ${date.year} • $hour.$minute';
+  }
+
+  static String _fieldContextText(dynamic value) {
+    final context = _asMap(value);
+    final crop = context['field_crop']?.toString();
+    final soilType = context['soil_type']?.toString();
+    if ((crop == null || crop.isEmpty) &&
+        (soilType == null || soilType.isEmpty)) {
+      return '';
+    }
+    final parts = [
+      if (crop != null && crop.isNotEmpty && crop != 'Belum dipilih')
+        'target tanaman $crop',
+      if (soilType != null && soilType.isNotEmpty && soilType != 'Belum diatur')
+        'jenis tanah $soilType',
+    ];
+    return parts.isEmpty
+        ? ''
+        : 'Konteks lahan: ${parts.join(' • ')}. Rentang analisis mengikuti target tanaman yang dipilih.';
   }
 
   static IconData _parameterIcon(String? key) => switch (key) {
