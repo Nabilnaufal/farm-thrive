@@ -13,14 +13,29 @@ class AuthController extends GetxController {
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final otpController = TextEditingController();
   final isRegistering = false.obs;
+  final isAwaitingEmailVerification = false.obs;
   final isSubmitting = false.obs;
   final obscurePassword = true.obs;
 
-  void toggleMode() => isRegistering.toggle();
+  void toggleMode() {
+    isRegistering.toggle();
+    isAwaitingEmailVerification.value = false;
+    otpController.clear();
+  }
+
+  void returnToRegistration() {
+    isAwaitingEmailVerification.value = false;
+    otpController.clear();
+  }
 
   Future<void> submit() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
+    if (isAwaitingEmailVerification.value) {
+      await _verifyEmailOtp();
+      return;
+    }
     isSubmitting.value = true;
     try {
       final result = await provider.authenticate(
@@ -30,9 +45,11 @@ class AuthController extends GetxController {
         password: passwordController.text,
       );
       if (result.requiresEmailConfirmation) {
+        isAwaitingEmailVerification.value = true;
+        otpController.clear();
         showAppSnackbar(
-          'Cek email Anda',
-          'Akun berhasil dibuat. Konfirmasi email terlebih dahulu, lalu masuk.',
+          'Kode verifikasi dikirim',
+          'Masukkan kode dari email untuk mengaktifkan akun Anda.',
           tone: AppSnackbarTone.success,
         );
         return;
@@ -55,11 +72,42 @@ class AuthController extends GetxController {
     }
   }
 
+  Future<void> _verifyEmailOtp() async {
+    isSubmitting.value = true;
+    try {
+      await provider.verifyEmailOtp(
+        email: emailController.text.trim(),
+        token: otpController.text.trim(),
+      );
+      showAppSnackbar(
+        'Email berhasil dikonfirmasi',
+        'Akun Anda siap digunakan.',
+        tone: AppSnackbarTone.success,
+      );
+      Get.offAllNamed(Routes.home);
+    } on StateError catch (error) {
+      showAppSnackbar(
+        'Kode belum dapat dikonfirmasi',
+        error.message,
+        tone: AppSnackbarTone.error,
+      );
+    } catch (_) {
+      showAppSnackbar(
+        'Koneksi belum tersedia',
+        'Periksa koneksi internet Anda, lalu coba lagi.',
+        tone: AppSnackbarTone.error,
+      );
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
   @override
   void onClose() {
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    otpController.dispose();
     super.onClose();
   }
 }

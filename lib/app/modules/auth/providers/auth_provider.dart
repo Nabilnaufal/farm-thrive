@@ -26,6 +26,26 @@ class AuthProvider extends GetConnect {
       {if (isRegistering) 'name': name, 'email': email, 'password': password},
       contentType: 'application/json',
     );
+    return _readAuthenticationResponse(response);
+  }
+
+  Future<AuthenticationResult> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    if (!isBackendConfigured) {
+      throw StateError('Layanan belum siap. Silakan coba lagi beberapa saat.');
+    }
+    final response = await post('/api/v1/auth/verify-email', {
+      'email': email,
+      'token': token,
+    }, contentType: 'application/json');
+    return _readAuthenticationResponse(response);
+  }
+
+  Future<AuthenticationResult> _readAuthenticationResponse(
+    dynamic response,
+  ) async {
     final body = response.body;
     if (!response.isOk || body is! Map) {
       final detail = body is Map ? body['detail']?.toString() : null;

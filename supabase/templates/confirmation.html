@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Konfirmasi akun Farm Thrive</title>
+    <title>Kode verifikasi Farm Thrive</title>
   </head>
   <body style="margin:0;background:#f4f8f5;color:#21352a;font-family:Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f4f8f5;">
@@ -18,16 +18,14 @@
             </tr>
             <tr>
               <td style="padding:34px 32px 18px;">
-                <div style="font-size:24px;font-weight:700;color:#21352a;">Konfirmasi email Anda</div>
+                <div style="font-size:24px;font-weight:700;color:#21352a;">Kode verifikasi Anda</div>
                 <p style="margin:16px 0 0;line-height:1.7;color:#5e6d64;">
                   Halo{{ if .Data.name }} {{ .Data.name }}{{ end }},<br /><br />
-                  Terima kasih telah bergabung dengan Farm Thrive. Konfirmasi alamat email ini untuk mengaktifkan akun dan mulai menyimpan riwayat pengukuran tanah Anda.
+                  Terima kasih telah bergabung dengan Farm Thrive. Masukkan kode berikut di aplikasi untuk mengaktifkan akun Anda.
                 </p>
-                <p style="margin:26px 0;text-align:center;">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#1f7a4d;color:#ffffff;text-decoration:none;font-weight:700;">Konfirmasi Email</a>
-                </p>
+                <div style="margin:26px 0;padding:18px 16px;border:1px dashed #8fbda0;border-radius:14px;background:#f4f8f5;text-align:center;font-size:30px;letter-spacing:8px;font-weight:700;color:#1f7a4d;">{{ .Token }}</div>
                 <p style="margin:0;line-height:1.6;color:#7b887f;font-size:13px;">
-                  Jika tombol tidak dapat dibuka, salin tautan konfirmasi dari email ini ke browser Anda. Jika Anda tidak membuat akun Farm Thrive, abaikan email ini.
+                  Kode ini hanya berlaku dalam waktu terbatas dan hanya dapat digunakan satu kali. Jangan bagikan kode kepada siapa pun. Jika Anda tidak membuat akun Farm Thrive, abaikan email ini.
                 </p>
               </td>
             </tr>

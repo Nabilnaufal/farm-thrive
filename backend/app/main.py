@@ -15,6 +15,7 @@ from .repository import (
 )
 from .schemas import (
     ChecklistUpdateRequest,
+    EmailOtpVerificationRequest,
     LoginRequest,
     MeasurementRequest,
     ProfileUpdateRequest,
@@ -123,6 +124,20 @@ def login(request: LoginRequest) -> dict:
         return _auth_response(session)
     except SupabaseError as error:
         raise HTTPException(status_code=401, detail=str(error)) from error
+
+
+@app.post('/api/v1/auth/verify-email')
+def verify_email(request: EmailOtpVerificationRequest) -> dict:
+    try:
+        session = _repository().verify_email_otp(
+            email=request.email, token=request.token,
+        )
+        return _auth_response(session)
+    except SupabaseError as error:
+        raise HTTPException(
+            status_code=400,
+            detail='Kode verifikasi salah, kedaluwarsa, atau sudah digunakan.',
+        ) from error
 
 
 @app.get('/api/v1/auth/me')

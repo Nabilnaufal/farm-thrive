@@ -85,6 +85,39 @@ class SupabaseRepositoryTest(unittest.TestCase):
             json.loads(captured[0].data.decode('utf-8'))['user_id'], 'user-1',
         )
 
+    def test_verify_email_otp_uses_email_flow(self) -> None:
+        captured: list[Request] = []
+
+        def transport(request: Request):
+            captured.append(request)
+            return 200, {
+                'access_token': 'verified-token',
+                'expires_in': 3600,
+                'user': {
+                    'id': 'user-1',
+                    'email': 'ayu@example.com',
+                    'user_metadata': {'name': 'Ayu'},
+                },
+            }
+
+        repository = SupabaseRepository(
+            project_url='https://example.supabase.co',
+            publishable_key='sb_publishable_test',
+            secret_key='sb_secret_test',
+            transport=transport,
+        )
+
+        session = repository.verify_email_otp(
+            email='ayu@example.com', token='123456',
+        )
+
+        self.assertEqual(session['access_token'], 'verified-token')
+        self.assertTrue(captured[0].full_url.endswith('/auth/v1/verify'))
+        self.assertEqual(
+            json.loads(captured[0].data.decode('utf-8')),
+            {'email': 'ayu@example.com', 'token': '123456', 'type': 'email'},
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

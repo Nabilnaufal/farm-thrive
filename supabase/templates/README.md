@@ -7,6 +7,6 @@ salin isi `confirmation.html` ke editor HTML. Gunakan subjek:
 Konfirmasi akun Farm Thrive
 ```
 
-Template ini memakai variabel resmi Supabase `{{ .ConfirmationURL }}` dan
-`{{ .Data.name }}`. `ConfirmationURL` wajib dipertahankan agar tombol email
-tetap berfungsi.
+Template ini memakai variabel resmi Supabase `{{ .Token }}` dan
+`{{ .Data.name }}`. Kode OTP dimasukkan pengguna langsung di aplikasi Farm
+Thrive, sehingga tidak perlu membuka tautan konfirmasi di browser.

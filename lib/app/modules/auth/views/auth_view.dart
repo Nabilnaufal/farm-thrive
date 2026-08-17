@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../home/widgets/home_shared_widgets.dart';
@@ -26,7 +27,9 @@ class AuthView extends GetView<AuthController> {
                       const _Brand(),
                       const SizedBox(height: 42),
                       Text(
-                        controller.isRegistering.value
+                        controller.isAwaitingEmailVerification.value
+                            ? 'Masukkan kode verifikasi'
+                            : controller.isRegistering.value
                             ? 'Buat akun Anda'
                             : 'Selamat datang kembali',
                         style: const TextStyle(
@@ -36,51 +39,97 @@ class AuthView extends GetView<AuthController> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Simpan riwayat lahan dan pengukuran Anda dengan aman.',
-                        style: TextStyle(color: homeMuted, height: 1.4),
+                      Text(
+                        controller.isAwaitingEmailVerification.value
+                            ? 'Kami mengirim kode 6 digit ke ${controller.emailController.text.trim()}.'
+                            : 'Simpan riwayat lahan dan pengukuran Anda dengan aman.',
+                        style: const TextStyle(color: homeMuted, height: 1.4),
                       ),
                       const SizedBox(height: 28),
-                      if (controller.isRegistering.value) ...[
-                        _AuthTextField(
-                          controller: controller.nameController,
-                          label: 'Nama',
-                          icon: Icons.person_outline_rounded,
+                      if (controller.isAwaitingEmailVerification.value) ...[
+                        TextFormField(
+                          controller: controller.otpController,
+                          autofocus: true,
+                          keyboardType: TextInputType.number,
+                          autofillHints: const [AutofillHints.oneTimeCode],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(6),
+                          ],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: homeInk,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 10,
+                          ),
                           validator: (value) =>
-                              value == null || value.trim().length < 2
-                              ? 'Masukkan nama minimal 2 karakter.'
+                              value == null || value.length != 6
+                              ? 'Masukkan 6 digit kode verifikasi.'
+                              : null,
+                          decoration: InputDecoration(
+                            labelText: 'Kode verifikasi',
+                            counterText: '',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(color: homeLine),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Kode hanya berlaku dalam waktu terbatas. Periksa folder Spam bila email belum terlihat.',
+                          style: TextStyle(
+                            color: homeMuted,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        ),
+                      ] else ...[
+                        if (controller.isRegistering.value) ...[
+                          _AuthTextField(
+                            controller: controller.nameController,
+                            label: 'Nama',
+                            icon: Icons.person_outline_rounded,
+                            validator: (value) =>
+                                value == null || value.trim().length < 2
+                                ? 'Masukkan nama minimal 2 karakter.'
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        _AuthTextField(
+                          controller: controller.emailController,
+                          label: 'Email',
+                          icon: Icons.mail_outline_rounded,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (value) =>
+                              value == null || !value.contains('@')
+                              ? 'Masukkan alamat email yang valid.'
                               : null,
                         ),
                         const SizedBox(height: 14),
-                      ],
-                      _AuthTextField(
-                        controller: controller.emailController,
-                        label: 'Email',
-                        icon: Icons.mail_outline_rounded,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) =>
-                            value == null || !value.contains('@')
-                            ? 'Masukkan alamat email yang valid.'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-                      _AuthTextField(
-                        controller: controller.passwordController,
-                        label: 'Kata sandi',
-                        icon: Icons.lock_outline_rounded,
-                        obscureText: controller.obscurePassword.value,
-                        suffixIcon: IconButton(
-                          onPressed: controller.obscurePassword.toggle,
-                          icon: Icon(
-                            controller.obscurePassword.value
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                        _AuthTextField(
+                          controller: controller.passwordController,
+                          label: 'Kata sandi',
+                          icon: Icons.lock_outline_rounded,
+                          obscureText: controller.obscurePassword.value,
+                          suffixIcon: IconButton(
+                            onPressed: controller.obscurePassword.toggle,
+                            icon: Icon(
+                              controller.obscurePassword.value
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
                           ),
+                          validator: (value) =>
+                              value == null || value.length < 8
+                              ? 'Kata sandi minimal 8 karakter.'
+                              : null,
                         ),
-                        validator: (value) => value == null || value.length < 8
-                            ? 'Kata sandi minimal 8 karakter.'
-                            : null,
-                      ),
+                      ],
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
@@ -99,12 +148,18 @@ class AuthView extends GetView<AuthController> {
                                   ),
                                 )
                               : Icon(
-                                  controller.isRegistering.value
+                                  controller.isAwaitingEmailVerification.value
+                                      ? Icons.verified_user_rounded
+                                      : controller.isRegistering.value
                                       ? Icons.person_add_alt_1_rounded
                                       : Icons.login_rounded,
                                 ),
                           label: Text(
-                            controller.isRegistering.value ? 'Daftar' : 'Masuk',
+                            controller.isAwaitingEmailVerification.value
+                                ? 'Verifikasi dan masuk'
+                                : controller.isRegistering.value
+                                ? 'Daftar'
+                                : 'Masuk',
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: homeGreen,
@@ -116,19 +171,32 @@ class AuthView extends GetView<AuthController> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Align(
-                        alignment: Alignment.center,
-                        child: TextButton(
-                          onPressed: controller.isSubmitting.value
-                              ? null
-                              : controller.toggleMode,
-                          child: Text(
-                            controller.isRegistering.value
-                                ? 'Sudah punya akun? Masuk'
-                                : 'Belum punya akun? Daftar',
+                      if (controller.isAwaitingEmailVerification.value)
+                        Align(
+                          alignment: Alignment.center,
+                          child: TextButton(
+                            onPressed: controller.isSubmitting.value
+                                ? null
+                                : controller.returnToRegistration,
+                            child: const Text(
+                              'Ubah email atau kembali ke daftar',
+                            ),
+                          ),
+                        )
+                      else
+                        Align(
+                          alignment: Alignment.center,
+                          child: TextButton(
+                            onPressed: controller.isSubmitting.value
+                                ? null
+                                : controller.toggleMode,
+                            child: Text(
+                              controller.isRegistering.value
+                                  ? 'Sudah punya akun? Masuk'
+                                  : 'Belum punya akun? Daftar',
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),

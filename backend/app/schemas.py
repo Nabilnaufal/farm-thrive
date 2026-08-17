@@ -34,6 +34,29 @@ class LoginRequest(BaseModel):
         return normalized
 
 
+class EmailOtpVerificationRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    email: str = Field(min_length=5, max_length=254)
+    token: str = Field(min_length=6, max_length=8)
+
+    @field_validator('email')
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized.count('@') != 1 or normalized.startswith('@'):
+            raise ValueError('Email tidak valid.')
+        return normalized
+
+    @field_validator('token')
+    @classmethod
+    def validate_token(cls, value: str) -> str:
+        token = value.strip()
+        if not token.isdigit():
+            raise ValueError('Kode verifikasi harus berupa angka.')
+        return token
+
+
 class MeasurementRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
 

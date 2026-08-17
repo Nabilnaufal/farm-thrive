@@ -86,6 +86,15 @@ class SupabaseRepository:
         )
         return self._auth_response(response)
 
+    def verify_email_otp(self, *, email: str, token: str) -> dict[str, Any]:
+        response = self._request(
+            'POST',
+            '/auth/v1/verify',
+            key=self._publishable_key,
+            payload={'email': email, 'token': token, 'type': 'email'},
+        )
+        return self._auth_response(response)
+
     def get_authenticated_user(self, access_token: str) -> dict[str, Any]:
         user = self._request(
             'GET',
