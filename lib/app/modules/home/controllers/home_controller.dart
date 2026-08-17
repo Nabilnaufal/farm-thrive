@@ -45,6 +45,7 @@ class HomeController extends GetxController {
   final measurementAt = Rxn<DateTime>();
   final isLoading = true.obs;
   final isSavingMeasurement = false.obs;
+  final isAnalyzingMeasurement = false.obs;
   var _currentMeasurementSaved = false;
 
   final phInputController = TextEditingController(text: '5.42');
@@ -95,7 +96,8 @@ class HomeController extends GetxController {
     deviceConnection.value = DeviceConnection.connected;
     showAppSnackbar(
       'Perangkat terhubung',
-      'SOIL-001 siap melakukan pengukuran.',
+      'SOIL-001 siap digunakan untuk pengukuran.',
+      tone: AppSnackbarTone.success,
     );
   }
 
@@ -104,23 +106,27 @@ class HomeController extends GetxController {
     resetMeasurement();
     showAppSnackbar(
       'Perangkat dilepas',
-      'Hubungkan kembali SOIL-001 untuk melakukan pengukuran.',
+      'Hubungkan kembali perangkat jika ingin mengukur lagi.',
+      tone: AppSnackbarTone.info,
     );
   }
 
   void testSensor() => showAppSnackbar(
-    'Tes sensor berhasil',
-    'Sensor merespons dan siap digunakan.',
+    'Sensor siap digunakan',
+    'Perangkat merespons dengan baik.',
+    tone: AppSnackbarTone.success,
   );
 
   void calibrateSensor() => showAppSnackbar(
     'Kalibrasi dimulai',
-    'Ikuti panduan kalibrasi pada perangkat SOIL-001.',
+    'Ikuti petunjuk pada perangkat untuk menyelesaikan kalibrasi.',
+    tone: AppSnackbarTone.info,
   );
 
   void showFeatureInfo(String feature) => showAppSnackbar(
-    feature,
-    'Fitur ini sedang disiapkan untuk versi berikutnya.',
+    'Segera hadir',
+    '$feature sedang kami siapkan untuk Anda.',
+    tone: AppSnackbarTone.info,
   );
 
   Future<void> signOut() async {
@@ -132,14 +138,16 @@ class HomeController extends GetxController {
     if (deviceConnection.value != DeviceConnection.connected) {
       showAppSnackbar(
         'Perangkat belum siap',
-        'Hubungkan SOIL-001 sebelum memulai pengukuran.',
+        'Hubungkan perangkat terlebih dahulu untuk memulai.',
+        tone: AppSnackbarTone.info,
       );
       return;
     }
     if (!manualSensorInputEnabled) {
       showAppSnackbar(
         'Menunggu perangkat',
-        'Mode input manual dimatikan. Data harus berasal dari sensor IoT.',
+        'Pengukuran akan dimulai setelah data sensor tersedia.',
+        tone: AppSnackbarTone.info,
       );
       return;
     }
@@ -147,7 +155,8 @@ class HomeController extends GetxController {
     if (values == null) {
       showAppSnackbar(
         'Data belum lengkap',
-        'Isi semua nilai sensor dengan angka yang valid sebelum mengukur.',
+        'Lengkapi nilai sensor dengan angka yang valid sebelum melanjutkan.',
+        tone: AppSnackbarTone.error,
       );
       return;
     }
@@ -191,14 +200,16 @@ class HomeController extends GetxController {
       _currentMeasurementSaved = true;
       await loadDashboard();
       showAppSnackbar(
-        'Pengukuran disimpan',
-        'Data pengukuran telah dikirim dan dianalisis oleh backend.',
+        'Pengukuran tersimpan',
+        'Data lahan berhasil disimpan. Hasil analisis siap ditinjau.',
+        tone: AppSnackbarTone.success,
       );
       return true;
     } catch (_) {
       showAppSnackbar(
         'Pengukuran belum tersimpan',
-        'Periksa koneksi ke server lalu coba lagi.',
+        'Periksa koneksi internet, lalu coba lagi.',
+        tone: AppSnackbarTone.error,
       );
       return false;
     } finally {
@@ -207,7 +218,12 @@ class HomeController extends GetxController {
   }
 
   Future<void> analyzeCurrentMeasurement() async {
-    if (await saveCurrentMeasurement()) changeTab(2);
+    isAnalyzingMeasurement.value = true;
+    try {
+      if (await saveCurrentMeasurement()) changeTab(2);
+    } finally {
+      isAnalyzingMeasurement.value = false;
+    }
   }
 
   void selectCrop(String crop) => selectedCrop.value = crop;

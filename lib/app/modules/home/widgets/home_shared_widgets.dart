@@ -284,12 +284,14 @@ class HomePrimaryButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.loading = false,
     super.key,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -297,9 +299,18 @@ class HomePrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: 52,
       child: FilledButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 22),
-        label: Text(label),
+        onPressed: loading ? null : onTap,
+        icon: loading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Colors.white,
+                ),
+              )
+            : Icon(icon, size: 22),
+        label: Text(loading ? 'Menyiapkan hasil...' : label),
         style: FilledButton.styleFrom(
           backgroundColor: homeGreen,
           foregroundColor: Colors.white,

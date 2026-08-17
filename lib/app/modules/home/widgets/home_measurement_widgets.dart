@@ -584,18 +584,74 @@ class _MeasurementResult extends StatelessWidget {
               : controller.draftParameters,
         ),
         const SizedBox(height: 18),
-        HomePrimaryButton(
-          icon: Icons.insights_rounded,
-          label: 'Analisis Tanah',
-          onTap: () => controller.analyzeCurrentMeasurement(),
-        ),
-        const SizedBox(height: 10),
-        HomeSecondaryButton(
-          icon: Icons.save_alt_rounded,
-          label: 'Simpan Pengukuran',
-          onTap: () => controller.saveCurrentMeasurement(),
+        Obx(
+          () => controller.isSavingMeasurement.value
+              ? _AnalysisLoadingCard(
+                  analyzing: controller.isAnalyzingMeasurement.value,
+                )
+              : Column(
+                  children: [
+                    HomePrimaryButton(
+                      icon: Icons.insights_rounded,
+                      label: 'Analisis Tanah',
+                      onTap: controller.analyzeCurrentMeasurement,
+                    ),
+                    const SizedBox(height: 10),
+                    HomeSecondaryButton(
+                      icon: Icons.save_alt_rounded,
+                      label: 'Simpan Pengukuran',
+                      onTap: controller.saveCurrentMeasurement,
+                    ),
+                  ],
+                ),
         ),
       ],
+    );
+  }
+}
+
+class _AnalysisLoadingCard extends StatelessWidget {
+  const _AnalysisLoadingCard({required this.analyzing});
+
+  final bool analyzing;
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeAppCard(
+      color: homeSoftGreen,
+      borderColor: const Color(0xFFD5EADB),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 3, color: homeGreen),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  analyzing ? 'Menyiapkan analisis' : 'Menyimpan pengukuran',
+                  style: TextStyle(
+                    color: homeDeepGreen,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  analyzing
+                      ? 'Data sedang diproses. Hasil akan tampil sebentar lagi.'
+                      : 'Data sedang disimpan dengan aman.',
+                  style: TextStyle(color: homeMuted, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -18,7 +18,7 @@ class AuthProvider extends GetConnect {
     required String password,
   }) async {
     if (!isBackendConfigured) {
-      throw StateError('API belum dikonfigurasi. Tambahkan API_BASE_URL.');
+      throw StateError('Layanan belum siap. Silakan coba lagi beberapa saat.');
     }
 
     final response = await post(
@@ -32,11 +32,11 @@ class AuthProvider extends GetConnect {
       if (detail != null && detail.isNotEmpty) throw StateError(detail);
       if (response.statusCode == null) {
         throw StateError(
-          'Tidak dapat terhubung ke API. Pastikan backend aktif dan API_BASE_URL sesuai.',
+          'Kami belum dapat terhubung ke layanan. Periksa koneksi internet Anda.',
         );
       }
       throw StateError(
-        'Autentikasi tidak dapat diproses (HTTP ${response.statusCode}).',
+        'Data akun belum dapat diproses. Periksa kembali email dan kata sandi Anda.',
       );
     }
     if (body['requires_email_confirmation'] == true) {
@@ -44,7 +44,9 @@ class AuthProvider extends GetConnect {
     }
     final token = body['access_token']?.toString();
     if (token == null || token.isEmpty) {
-      throw StateError('Server tidak mengembalikan token sesi.');
+      throw StateError(
+        'Akun belum siap digunakan. Pastikan email sudah dikonfirmasi, lalu coba masuk lagi.',
+      );
     }
     await AuthSession.saveAccessToken(token);
     final user = body['user'];

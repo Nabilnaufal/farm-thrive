@@ -164,8 +164,19 @@ class SupabaseRepository:
         if not isinstance(response, dict):
             raise SupabaseError('Respons autentikasi dari Supabase tidak valid.')
         user = response.get('user')
+        # The SDK response is normally {user, session}; tolerate the raw user
+        # shape as well so minor Auth API response changes do not break signup.
+        if not isinstance(user, dict):
+            nested = response.get('data')
+            if isinstance(nested, dict) and isinstance(nested.get('user'), dict):
+                user = nested['user']
+            elif response.get('id'):
+                user = response
         if not isinstance(user, dict) or not user.get('id'):
-            raise SupabaseError('Supabase tidak mengembalikan data pengguna.')
+            raise SupabaseError(
+                'Supabase tidak mengembalikan pengguna. Email mungkin sudah '
+                'terdaftar atau konfigurasi Auth belum selesai.',
+            )
         metadata = user.get('user_metadata')
         name = metadata.get('name') if isinstance(metadata, dict) else None
         return {

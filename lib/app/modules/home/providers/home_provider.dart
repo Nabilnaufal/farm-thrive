@@ -44,7 +44,9 @@ class HomeProvider extends GetConnect {
   }) async {
     if (!isBackendConfigured) {
       if (kReleaseMode) {
-        throw StateError('Backend online belum dikonfigurasi untuk APK ini.');
+        throw StateError(
+          'Layanan pengukuran belum tersedia. Silakan coba lagi nanti.',
+        );
       }
       return;
     }
@@ -89,7 +91,9 @@ class HomeProvider extends GetConnect {
         }
       }
     } else if (kReleaseMode) {
-      throw StateError('Backend online belum dikonfigurasi untuk APK ini.');
+      throw StateError(
+        'Layanan dashboard belum tersedia. Silakan coba lagi nanti.',
+      );
     }
 
     // Useful while the API is not started, and for Flutter widget tests.

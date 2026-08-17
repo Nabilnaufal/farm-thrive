@@ -33,16 +33,22 @@ class AuthController extends GetxController {
         showAppSnackbar(
           'Cek email Anda',
           'Akun berhasil dibuat. Konfirmasi email terlebih dahulu, lalu masuk.',
+          tone: AppSnackbarTone.success,
         );
         return;
       }
       Get.offAllNamed(Routes.home);
     } on StateError catch (error) {
-      showAppSnackbar('Autentikasi gagal', error.message);
+      showAppSnackbar(
+        'Belum dapat masuk',
+        error.message,
+        tone: AppSnackbarTone.error,
+      );
     } catch (_) {
       showAppSnackbar(
-        'Autentikasi gagal',
-        'Tidak dapat menghubungi server. Periksa koneksi dan jalankan backend.',
+        'Koneksi belum tersedia',
+        'Periksa koneksi internet Anda, lalu coba lagi.',
+        tone: AppSnackbarTone.error,
       );
     } finally {
       isSubmitting.value = false;
