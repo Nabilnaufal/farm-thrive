@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import 'home_shared_widgets.dart';
 
@@ -20,7 +21,7 @@ class HomeDashboardWidget extends StatelessWidget {
           HomeTopHeader(
             title: 'Selamat datang',
             subtitle: 'Pantau dan tingkatkan kondisi tanah Anda.',
-            actionIcon: Icons.notifications_none_rounded,
+            actionIcon: AppIcons.notifications_none_rounded,
             onAction: () => controller.changeTab(4),
           ),
           const SizedBox(height: 16),
@@ -68,7 +69,7 @@ class _DashboardQuickActions extends StatelessWidget {
     return Column(
       children: [
         HomePrimaryButton(
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.play_arrow_rounded,
           label: 'Mulai Pengukuran',
           onTap: () {
             controller.changeTab(1);
@@ -80,7 +81,7 @@ class _DashboardQuickActions extends StatelessWidget {
           children: [
             Expanded(
               child: HomeSecondaryButton(
-                icon: Icons.sensors_rounded,
+                icon: AppIcons.sensors_rounded,
                 label: 'Perangkat',
                 onTap: () => controller.changeTab(1),
               ),
@@ -88,7 +89,7 @@ class _DashboardQuickActions extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: HomeSecondaryButton(
-                icon: Icons.insights_rounded,
+                icon: AppIcons.insights_rounded,
                 label: 'Analisis',
                 onTap: () => controller.changeTab(2),
               ),

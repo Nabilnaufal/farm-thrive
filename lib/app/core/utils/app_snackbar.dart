@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../ui/app_icons.dart';
+
 enum AppSnackbarTone { info, success, error }
 
 void showAppSnackbar(
@@ -10,15 +12,15 @@ void showAppSnackbar(
 }) {
   final (icon, accent) = switch (tone) {
     AppSnackbarTone.success => (
-      Icons.check_circle_rounded,
+      AppIcons.check_circle_rounded,
       const Color(0xFF1F9D72),
     ),
     AppSnackbarTone.error => (
-      Icons.error_outline_rounded,
+      AppIcons.error_outline_rounded,
       const Color(0xFFD86C50),
     ),
     AppSnackbarTone.info => (
-      Icons.info_outline_rounded,
+      AppIcons.info_outline_rounded,
       const Color(0xFF2F80ED),
     ),
   };

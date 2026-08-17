@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_brand_mark.dart';
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import '../models/soil_parameter.dart';
 import '../models/soil_recommendation.dart';
@@ -54,19 +56,7 @@ class HomeTopHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: homeGreen,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.eco_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
+                  const AppBrandMark(size: 34),
                   const SizedBox(width: 10),
                   Text(
                     'Farm Thrive',
@@ -391,7 +381,7 @@ class HomeDeviceStatusCard extends StatelessWidget {
           child: Row(
             children: [
               HomeRoundIcon(
-                icon: Icons.sensors_rounded,
+                icon: AppIcons.sensors_rounded,
                 color: color,
                 background: Colors.white,
               ),
@@ -455,7 +445,7 @@ class HomeDeviceStatusCard extends StatelessWidget {
                   ),
                 )
               else
-                Icon(Icons.chevron_right_rounded, color: color),
+                Icon(AppIcons.chevron_right_rounded, color: color),
             ],
           ),
         ),
@@ -808,28 +798,28 @@ class HomeBottomNavigation extends StatelessWidget {
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       destinations: const [
         NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
+          icon: Icon(AppIcons.home_outlined),
+          selectedIcon: Icon(AppIcons.home_rounded),
           label: 'Beranda',
         ),
         NavigationDestination(
-          icon: Icon(Icons.sensors_outlined),
-          selectedIcon: Icon(Icons.sensors_rounded),
+          icon: Icon(AppIcons.sensors_outlined),
+          selectedIcon: Icon(AppIcons.sensors_rounded),
           label: 'Pengukuran',
         ),
         NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          selectedIcon: Icon(Icons.insights_rounded),
+          icon: Icon(AppIcons.insights_outlined),
+          selectedIcon: Icon(AppIcons.insights_rounded),
           label: 'Analisis',
         ),
         NavigationDestination(
-          icon: Icon(Icons.history_outlined),
-          selectedIcon: Icon(Icons.history_rounded),
+          icon: Icon(AppIcons.history_outlined),
+          selectedIcon: Icon(AppIcons.history_rounded),
           label: 'Riwayat',
         ),
         NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          selectedIcon: Icon(Icons.person_rounded),
+          icon: Icon(AppIcons.person_outline_rounded),
+          selectedIcon: Icon(AppIcons.person_rounded),
           label: 'Profil',
         ),
       ],

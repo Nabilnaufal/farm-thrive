@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_brand_mark.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../home/widgets/home_shared_widgets.dart';
 import '../controllers/auth_controller.dart';
 
@@ -92,7 +94,7 @@ class AuthView extends GetView<AuthController> {
                           _AuthTextField(
                             controller: controller.nameController,
                             label: 'Nama',
-                            icon: Icons.person_outline_rounded,
+                            icon: AppIcons.person_outline_rounded,
                             validator: (value) =>
                                 value == null || value.trim().length < 2
                                 ? 'Masukkan nama minimal 2 karakter.'
@@ -103,7 +105,7 @@ class AuthView extends GetView<AuthController> {
                         _AuthTextField(
                           controller: controller.emailController,
                           label: 'Email',
-                          icon: Icons.mail_outline_rounded,
+                          icon: AppIcons.mail_outline_rounded,
                           keyboardType: TextInputType.emailAddress,
                           validator: (value) =>
                               value == null || !value.contains('@')
@@ -114,14 +116,14 @@ class AuthView extends GetView<AuthController> {
                         _AuthTextField(
                           controller: controller.passwordController,
                           label: 'Kata sandi',
-                          icon: Icons.lock_outline_rounded,
+                          icon: AppIcons.lock_outline_rounded,
                           obscureText: controller.obscurePassword.value,
                           suffixIcon: IconButton(
                             onPressed: controller.obscurePassword.toggle,
                             icon: Icon(
                               controller.obscurePassword.value
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                                  ? AppIcons.visibility_outlined
+                                  : AppIcons.visibility_off_outlined,
                             ),
                           ),
                           validator: (value) =>
@@ -149,10 +151,10 @@ class AuthView extends GetView<AuthController> {
                                 )
                               : Icon(
                                   controller.isAwaitingEmailVerification.value
-                                      ? Icons.verified_user_rounded
+                                      ? AppIcons.verified_user_rounded
                                       : controller.isRegistering.value
-                                      ? Icons.person_add_alt_1_rounded
-                                      : Icons.login_rounded,
+                                      ? AppIcons.person_add_alt_1_rounded
+                                      : AppIcons.login_rounded,
                                 ),
                           label: Text(
                             controller.isAwaitingEmailVerification.value
@@ -216,12 +218,7 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Row(
       children: [
-        HomeRoundIcon(
-          icon: Icons.eco_rounded,
-          color: Colors.white,
-          background: homeGreen,
-          size: 46,
-        ),
+        AppBrandMark(size: 46),
         SizedBox(width: 12),
         Text(
           'Farm Thrive',

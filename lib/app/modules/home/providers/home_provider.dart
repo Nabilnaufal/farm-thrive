@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../../../data/auth_session.dart';
 import '../models/crop_compatibility.dart';
 import '../models/home_dashboard_data.dart';
@@ -191,7 +192,7 @@ class HomeProvider extends GetConnect {
           value: '5.4',
           unit: '',
           status: 'Rendah',
-          icon: Icons.science_outlined,
+          icon: AppIcons.science_outlined,
           color: Color(0xFFE2A400),
           recommendedRange: '5.5-6.5',
         ),
@@ -200,7 +201,7 @@ class HomeProvider extends GetConnect {
           value: '48',
           unit: '%',
           status: 'Optimal',
-          icon: Icons.water_drop_outlined,
+          icon: AppIcons.water_drop_outlined,
           color: Color(0xFF1F9D72),
           recommendedRange: '30-60%',
         ),
@@ -209,7 +210,7 @@ class HomeProvider extends GetConnect {
           value: '24',
           unit: 'mg/kg',
           status: 'Rendah',
-          icon: Icons.grass_outlined,
+          icon: AppIcons.grass_outlined,
           color: Color(0xFFD86C50),
           recommendedRange: '40-60 mg/kg',
         ),
@@ -218,7 +219,7 @@ class HomeProvider extends GetConnect {
           value: '32',
           unit: 'mg/kg',
           status: 'Sedang',
-          icon: Icons.spa_outlined,
+          icon: AppIcons.spa_outlined,
           color: Color(0xFFE2A400),
           recommendedRange: '20-40 mg/kg',
         ),
@@ -227,7 +228,7 @@ class HomeProvider extends GetConnect {
           value: '41',
           unit: 'mg/kg',
           status: 'Optimal',
-          icon: Icons.eco_outlined,
+          icon: AppIcons.eco_outlined,
           color: Color(0xFF1F9D72),
           recommendedRange: '30-50 mg/kg',
         ),
@@ -236,7 +237,7 @@ class HomeProvider extends GetConnect {
           value: '29',
           unit: 'C',
           status: 'Normal',
-          icon: Icons.thermostat_outlined,
+          icon: AppIcons.thermostat_outlined,
           color: Color(0xFF2F80ED),
           recommendedRange: '24-32 C',
         ),
@@ -250,7 +251,7 @@ class HomeProvider extends GetConnect {
           action:
               'Pertimbangkan bahan pembenah tanah sesuai rekomendasi ahli dan kondisi lahan.',
           color: Color(0xFFD86C50),
-          icon: Icons.priority_high_rounded,
+          icon: AppIcons.priority_high_rounded,
         ),
         SoilRecommendation(
           priority: 'Prioritas Tinggi',
@@ -259,7 +260,7 @@ class HomeProvider extends GetConnect {
           action:
               'Gunakan sumber nitrogen sesuai dosis dan jenis tanaman yang akan dibudidayakan.',
           color: Color(0xFFD86C50),
-          icon: Icons.grass_outlined,
+          icon: AppIcons.grass_outlined,
         ),
         SoilRecommendation(
           priority: 'Prioritas Sedang',
@@ -269,7 +270,7 @@ class HomeProvider extends GetConnect {
           action:
               'Lakukan pemupukan kalium bertahap sesuai kebutuhan tanaman dan rekomendasi ahli.',
           color: Color(0xFFE2A400),
-          icon: Icons.eco_outlined,
+          icon: AppIcons.eco_outlined,
         ),
       ],
       histories: [
@@ -549,24 +550,24 @@ class HomeProvider extends GetConnect {
   }
 
   static IconData _parameterIcon(String? key) => switch (key) {
-    'ph' => Icons.science_outlined,
-    'moisture' => Icons.water_drop_outlined,
-    'temperature' => Icons.thermostat_outlined,
-    'nitrogen' => Icons.grass_outlined,
-    'phosphorus' => Icons.spa_outlined,
-    'potassium' => Icons.eco_outlined,
-    'ec' => Icons.bolt_outlined,
-    _ => Icons.analytics_outlined,
+    'ph' => AppIcons.science_outlined,
+    'moisture' => AppIcons.water_drop_outlined,
+    'temperature' => AppIcons.thermostat_outlined,
+    'nitrogen' => AppIcons.grass_outlined,
+    'phosphorus' => AppIcons.spa_outlined,
+    'potassium' => AppIcons.eco_outlined,
+    'ec' => AppIcons.bolt_outlined,
+    _ => AppIcons.analytics_outlined,
   };
 
   static IconData _parameterIconForName(String? name) => switch (name) {
-    'pH' => Icons.science_outlined,
-    'Kelembapan' => Icons.water_drop_outlined,
-    'Suhu' => Icons.thermostat_outlined,
-    'Nitrogen' => Icons.grass_outlined,
-    'Fosfor' => Icons.spa_outlined,
-    'Kalium' => Icons.eco_outlined,
-    'EC' => Icons.bolt_outlined,
-    _ => Icons.priority_high_rounded,
+    'pH' => AppIcons.science_outlined,
+    'Kelembapan' => AppIcons.water_drop_outlined,
+    'Suhu' => AppIcons.thermostat_outlined,
+    'Nitrogen' => AppIcons.grass_outlined,
+    'Fosfor' => AppIcons.spa_outlined,
+    'Kalium' => AppIcons.eco_outlined,
+    'EC' => AppIcons.bolt_outlined,
+    _ => AppIcons.priority_high_rounded,
   };
 }

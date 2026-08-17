@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import '../models/measurement_history.dart';
 import 'home_shared_widgets.dart';
@@ -19,7 +20,7 @@ class HomeHistoryWidget extends StatelessWidget {
         const HomeTopHeader(
           title: 'Riwayat Pengukuran',
           subtitle: 'Pantau perubahan kondisi tanah dari waktu ke waktu.',
-          actionIcon: Icons.calendar_month_outlined,
+          actionIcon: AppIcons.calendar_month_outlined,
         ),
         const SizedBox(height: 16),
         const _TrendCard(),
@@ -66,7 +67,7 @@ class _TrendCard extends StatelessWidget {
           Row(
             children: [
               const HomeRoundIcon(
-                icon: Icons.trending_up_rounded,
+                icon: AppIcons.trending_up_rounded,
                 color: homeGreen,
                 background: homeSoftGreen,
               ),
@@ -192,7 +193,7 @@ class _HistoryCard extends StatelessWidget {
                   IconButton(
                     onPressed: onDelete,
                     tooltip: 'Hapus riwayat',
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(AppIcons.delete_outline_rounded),
                     color: const Color(0xFFD86C50),
                   ),
                 ],
@@ -229,7 +230,11 @@ class _HistoryCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_rounded, color: homeGreen, size: 16),
+                  Icon(
+                    AppIcons.arrow_forward_rounded,
+                    color: homeGreen,
+                    size: 16,
+                  ),
                 ],
               ),
             ],

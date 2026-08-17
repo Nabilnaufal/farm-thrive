@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../data/auth_session.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_pages.dart';
 import '../models/measurement_history.dart';
@@ -487,7 +488,7 @@ class HomeController extends GetxController {
         'ph',
         _format(values['ph']!),
         '',
-        Icons.science_outlined,
+        AppIcons.science_outlined,
         status('ph', values['ph']!),
         '5.5–6.5',
       ),
@@ -496,7 +497,7 @@ class HomeController extends GetxController {
         'moisture',
         _format(values['moisture']!),
         '%',
-        Icons.water_drop_outlined,
+        AppIcons.water_drop_outlined,
         status('moisture', values['moisture']!),
         '30–60%',
       ),
@@ -505,7 +506,7 @@ class HomeController extends GetxController {
         'nitrogen',
         _format(values['nitrogen']!),
         'mg/kg',
-        Icons.grass_outlined,
+        AppIcons.grass_outlined,
         status('nitrogen', values['nitrogen']!),
         '40–60 mg/kg',
       ),
@@ -514,7 +515,7 @@ class HomeController extends GetxController {
         'phosphorus',
         _format(values['phosphorus']!),
         'mg/kg',
-        Icons.spa_outlined,
+        AppIcons.spa_outlined,
         status('phosphorus', values['phosphorus']!),
         '20–40 mg/kg',
       ),
@@ -523,7 +524,7 @@ class HomeController extends GetxController {
         'potassium',
         _format(values['potassium']!),
         'mg/kg',
-        Icons.eco_outlined,
+        AppIcons.eco_outlined,
         status('potassium', values['potassium']!),
         '30–50 mg/kg',
       ),
@@ -532,7 +533,7 @@ class HomeController extends GetxController {
         'temperature',
         _format(values['temperature']!),
         '°C',
-        Icons.thermostat_outlined,
+        AppIcons.thermostat_outlined,
         status('temperature', values['temperature']!),
         '24–32 °C',
       ),

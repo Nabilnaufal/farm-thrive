@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_dashboard_data.dart';
 import '../models/soil_parameter.dart';
@@ -28,8 +29,8 @@ class HomeAnalysisWidget extends StatelessWidget {
                   ? 'Hasil pengukuran ${controller.historyTitle.value} dan checklist perbaikannya.'
                   : 'Hasil analisis dibuat dari data pengukuran dan rekomendasi ahli.',
               actionIcon: isHistory
-                  ? Icons.arrow_back_rounded
-                  : Icons.insights_rounded,
+                  ? AppIcons.arrow_back_rounded
+                  : AppIcons.insights_rounded,
               onAction: isHistory ? () => controller.changeTab(3) : null,
             );
           }),
@@ -97,7 +98,7 @@ class _FieldContextCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const HomeRoundIcon(
-            icon: Icons.landscape_outlined,
+            icon: AppIcons.landscape_outlined,
             color: homeDeepGreen,
             background: Colors.white,
           ),
@@ -138,7 +139,7 @@ class _MlCropRecommendationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const HomeRoundIcon(
-            icon: Icons.auto_awesome_rounded,
+            icon: AppIcons.auto_awesome_rounded,
             color: homeInfo,
             background: Colors.white,
           ),
@@ -215,10 +216,10 @@ class _AnalysisStatusCard extends StatelessWidget {
                 children: [
                   Icon(
                     step.$1 == 'Membuat rekomendasi'
-                        ? Icons.radio_button_unchecked_rounded
+                        ? AppIcons.radio_button_unchecked_rounded
                         : step.$2
-                        ? Icons.task_alt_rounded
-                        : Icons.adjust_rounded,
+                        ? AppIcons.task_alt_rounded
+                        : AppIcons.adjust_rounded,
                     color: step.$2
                         ? homeGreen
                         : step.$3
@@ -297,8 +298,8 @@ class _ParameterBreakdown extends StatelessWidget {
             label: isOptimal ? 'Optimal' : parameter.status,
             color: parameter.color,
             icon: isOptimal
-                ? Icons.check_rounded
-                : Icons.arrow_downward_rounded,
+                ? AppIcons.check_rounded
+                : AppIcons.arrow_downward_rounded,
           ),
         ],
       ),
@@ -320,7 +321,7 @@ class _CropCompatibilityCard extends StatelessWidget {
           Row(
             children: [
               const HomeRoundIcon(
-                icon: Icons.agriculture_outlined,
+                icon: AppIcons.agriculture_outlined,
                 color: homeGreen,
                 background: homeSoftGreen,
               ),
@@ -383,14 +384,14 @@ class _CropCompatibilityCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   if (limiting.isEmpty)
                     const _CheckText(
-                      icon: Icons.check_circle_rounded,
+                      icon: AppIcons.check_circle_rounded,
                       color: homeGreen,
                       text: 'Parameter utama mendukung persiapan tanam',
                     )
                   else
                     for (final parameter in limiting)
                       _CheckText(
-                        icon: Icons.warning_amber_rounded,
+                        icon: AppIcons.warning_amber_rounded,
                         color: homeWarning,
                         text: '$parameter perlu diperbaiki',
                       ),
@@ -668,8 +669,8 @@ class _ChecklistRow extends StatelessWidget {
           children: [
             Icon(
               checked
-                  ? Icons.check_box_rounded
-                  : Icons.check_box_outline_blank_rounded,
+                  ? AppIcons.check_box_rounded
+                  : AppIcons.check_box_outline_blank_rounded,
               color: checked ? homeGreen : homeMuted,
               size: 24,
             ),

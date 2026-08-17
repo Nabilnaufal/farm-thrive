@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import 'home_shared_widgets.dart';
 
@@ -16,7 +17,7 @@ class HomeMeasurementWidget extends StatelessWidget {
         const HomeTopHeader(
           title: 'Pengukuran Tanah',
           subtitle: 'Hubungkan perangkat dan ukur kondisi tanah di lapangan.',
-          actionIcon: Icons.sensors_rounded,
+          actionIcon: AppIcons.sensors_rounded,
         ),
         const SizedBox(height: 16),
         _MeasurementDeviceCard(controller: controller),
@@ -64,8 +65,8 @@ class _MeasurementDeviceCard extends StatelessWidget {
               children: [
                 HomeRoundIcon(
                   icon: connected
-                      ? Icons.bluetooth_connected_rounded
-                      : Icons.bluetooth_disabled_rounded,
+                      ? AppIcons.bluetooth_connected_rounded
+                      : AppIcons.bluetooth_disabled_rounded,
                   color: connected ? homeInfo : homeWarning,
                   background: Color(0xFFEAF3FF),
                 ),
@@ -108,7 +109,7 @@ class _MeasurementDeviceCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             HomeSecondaryButton(
-              icon: Icons.sync_rounded,
+              icon: AppIcons.sync_rounded,
               label: 'Hubungkan Perangkat',
               onTap: connecting ? null : controller.connectDevice,
             ),
@@ -193,7 +194,7 @@ class _PrepareMeasurement extends StatelessWidget {
                 controller: controller.fieldNameInputController,
                 decoration: InputDecoration(
                   labelText: 'Nama lahan',
-                  prefixIcon: const Icon(Icons.landscape_outlined),
+                  prefixIcon: const Icon(AppIcons.landscape_outlined),
                   filled: true,
                   fillColor: const Color(0xFFF8FAF6),
                   border: OutlineInputBorder(
@@ -316,7 +317,7 @@ class _PrepareMeasurement extends StatelessWidget {
                 ),
               const SizedBox(height: 18),
               HomePrimaryButton(
-                icon: Icons.play_arrow_rounded,
+                icon: AppIcons.play_arrow_rounded,
                 label: 'Mulai Pengukuran',
                 onTap: controller.startMeasurement,
               ),
@@ -434,7 +435,7 @@ class _MeasuringState extends StatelessWidget {
                           border: Border.all(color: Colors.white, width: 3),
                         ),
                         child: const Icon(
-                          Icons.sensors_rounded,
+                          AppIcons.sensors_rounded,
                           color: Colors.white,
                           size: 28,
                         ),
@@ -524,7 +525,7 @@ class _MeasuringState extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         HomeSecondaryButton(
-          icon: Icons.task_alt_rounded,
+          icon: AppIcons.task_alt_rounded,
           label: 'Selesaikan Pengukuran',
           onTap: onFinish,
         ),
@@ -549,7 +550,7 @@ class _MeasurementResult extends StatelessWidget {
           child: Row(
             children: [
               const HomeRoundIcon(
-                icon: Icons.task_alt_rounded,
+                icon: AppIcons.task_alt_rounded,
                 color: homeGreen,
                 background: Colors.white,
               ),
@@ -592,13 +593,13 @@ class _MeasurementResult extends StatelessWidget {
               : Column(
                   children: [
                     HomePrimaryButton(
-                      icon: Icons.insights_rounded,
+                      icon: AppIcons.insights_rounded,
                       label: 'Analisis Tanah',
                       onTap: controller.analyzeCurrentMeasurement,
                     ),
                     const SizedBox(height: 10),
                     HomeSecondaryButton(
-                      icon: Icons.save_alt_rounded,
+                      icon: AppIcons.save_alt_rounded,
                       label: 'Simpan Pengukuran',
                       onTap: controller.saveCurrentMeasurement,
                     ),

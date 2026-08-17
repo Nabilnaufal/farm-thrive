@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_brand_mark.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../data/auth_session.dart';
 import '../../../routes/app_pages.dart';
 import '../../home/widgets/home_shared_widgets.dart';
@@ -19,21 +21,21 @@ class _OnboardingViewState extends State<OnboardingView> {
 
   static const _items = [
     _OnboardingItem(
-      icon: Icons.sensors_rounded,
+      icon: AppIcons.sensors_rounded,
       title: 'Kenali Kondisi Tanah',
       description:
           'Ukur parameter penting tanah menggunakan perangkat IoT Farm Thrive.',
       color: homeGreen,
     ),
     _OnboardingItem(
-      icon: Icons.insights_rounded,
+      icon: AppIcons.insights_rounded,
       title: 'Analisis Lebih Cerdas',
       description:
           'Hasil pengukuran membantu mengidentifikasi kondisi tanah dengan lebih mudah.',
       color: homeInfo,
     ),
     _OnboardingItem(
-      icon: Icons.task_alt_rounded,
+      icon: AppIcons.task_alt_rounded,
       title: 'Ambil Tindakan',
       description:
           'Dapatkan rekomendasi perbaikan berbasis hasil ukur dan pengetahuan ahli pertanian.',
@@ -105,8 +107,8 @@ class _OnboardingViewState extends State<OnboardingView> {
               const SizedBox(height: 24),
               HomePrimaryButton(
                 icon: _page == _items.length - 1
-                    ? Icons.arrow_forward_rounded
-                    : Icons.navigate_next_rounded,
+                    ? AppIcons.arrow_forward_rounded
+                    : AppIcons.navigate_next_rounded,
                 label: _page == _items.length - 1 ? 'Mulai' : 'Lanjut',
                 onTap: _next,
               ),
@@ -131,12 +133,7 @@ class _Brand extends StatelessWidget {
     return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        HomeRoundIcon(
-          icon: Icons.eco_rounded,
-          color: Colors.white,
-          background: homeGreen,
-          size: 42,
-        ),
+        AppBrandMark(size: 42),
         SizedBox(width: 10),
         Text(
           'Farm Thrive',
@@ -201,7 +198,7 @@ class _OnboardingPage extends StatelessWidget {
                     right: compact ? 12 : 15,
                     top: compact ? 19 : 25,
                     child: Icon(
-                      Icons.circle,
+                      AppIcons.circle,
                       color: item.color.withValues(alpha: .35),
                       size: compact ? 14 : 18,
                     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/ui/app_icons.dart';
 import '../controllers/home_controller.dart';
 import 'home_shared_widgets.dart';
 
@@ -16,7 +17,7 @@ class HomeProfileWidget extends StatelessWidget {
         const HomeTopHeader(
           title: 'Profil',
           subtitle: 'Kelola akun, lahan, perangkat, dan preferensi aplikasi.',
-          actionIcon: Icons.settings_outlined,
+          actionIcon: AppIcons.settings_outlined,
         ),
         const SizedBox(height: 16),
         _ProfileCard(controller: controller),
@@ -32,14 +33,14 @@ class HomeProfileWidget extends StatelessWidget {
         const HomeSectionHeader(title: 'Notifikasi'),
         const SizedBox(height: 12),
         const _NotificationCard(
-          icon: Icons.task_alt_rounded,
+          icon: AppIcons.task_alt_rounded,
           title: 'Pengukuran selesai',
           message: 'Analisis tanah telah selesai dan siap ditinjau.',
           color: homeGreen,
         ),
         const SizedBox(height: 10),
         const _NotificationCard(
-          icon: Icons.report_problem_outlined,
+          icon: AppIcons.report_problem_outlined,
           title: 'Perlu perhatian',
           message: 'Nilai pH pada Lahan A berada di bawah rentang rekomendasi.',
           color: homeWarning,
@@ -49,22 +50,22 @@ class HomeProfileWidget extends StatelessWidget {
           title: 'Aplikasi',
           items: [
             _MenuItem(
-              Icons.info_outline_rounded,
+              AppIcons.info_outline_rounded,
               'Tentang Farm Thrive',
               () => _showProfileInfo(context, _ProfileInfo.about),
             ),
             _MenuItem(
-              Icons.menu_book_outlined,
+              AppIcons.menu_book_outlined,
               'Panduan Penggunaan',
               () => _showProfileInfo(context, _ProfileInfo.guide),
             ),
             _MenuItem(
-              Icons.help_outline_rounded,
+              AppIcons.help_outline_rounded,
               'Bantuan',
               () => _showProfileInfo(context, _ProfileInfo.help),
             ),
             _MenuItem(
-              Icons.privacy_tip_outlined,
+              AppIcons.privacy_tip_outlined,
               'Kebijakan Privasi',
               () => _showProfileInfo(context, _ProfileInfo.privacy),
             ),
@@ -96,7 +97,7 @@ class _ProfileCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
-                Icons.person_rounded,
+                AppIcons.person_rounded,
                 color: Colors.white,
                 size: 32,
               ),
@@ -126,13 +127,16 @@ class _ProfileCard extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit profil',
                 onPressed: () => _showNameEditor(context, controller),
-                icon: const Icon(Icons.edit_rounded, color: Color(0xFFBFE1CB)),
+                icon: const Icon(
+                  AppIcons.edit_rounded,
+                  color: Color(0xFFBFE1CB),
+                ),
               ),
               IconButton(
                 tooltip: 'Keluar',
                 onPressed: controller.signOut,
                 icon: const Icon(
-                  Icons.logout_rounded,
+                  AppIcons.logout_rounded,
                   color: Color(0xFFBFE1CB),
                 ),
               ),
@@ -164,7 +168,7 @@ class _FieldCard extends StatelessWidget {
                 Row(
                   children: [
                     const HomeRoundIcon(
-                      icon: Icons.landscape_outlined,
+                      icon: AppIcons.landscape_outlined,
                       color: homeGreen,
                       background: homeSoftGreen,
                     ),
@@ -191,7 +195,11 @@ class _FieldCard extends StatelessWidget {
                     ),
                     const HomeScoreBadge(score: 72),
                     const SizedBox(width: 6),
-                    const Icon(Icons.edit_outlined, color: homeGreen, size: 20),
+                    const Icon(
+                      AppIcons.edit_outlined,
+                      color: homeGreen,
+                      size: 20,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -411,7 +419,7 @@ void _showProfileInfo(BuildContext context, _ProfileInfo type) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
-                      Icons.check_circle_rounded,
+                      AppIcons.check_circle_rounded,
                       color: homeGreen,
                       size: 19,
                     ),
@@ -427,7 +435,7 @@ void _showProfileInfo(BuildContext context, _ProfileInfo type) {
               ),
             const SizedBox(height: 10),
             HomePrimaryButton(
-              icon: Icons.done_rounded,
+              icon: AppIcons.done_rounded,
               label: 'Mengerti',
               onTap: () => Navigator.pop(sheetContext),
             ),
@@ -452,7 +460,7 @@ class _DeviceManageCard extends StatelessWidget {
           Row(
             children: [
               const HomeRoundIcon(
-                icon: Icons.memory_rounded,
+                icon: AppIcons.memory_rounded,
                 color: homeInfo,
                 background: Color(0xFFEAF3FF),
               ),
@@ -485,7 +493,7 @@ class _DeviceManageCard extends StatelessWidget {
             children: [
               Expanded(
                 child: HomeSecondaryButton(
-                  icon: Icons.science_outlined,
+                  icon: AppIcons.science_outlined,
                   label: 'Test Sensor',
                   onTap: controller.testSensor,
                 ),
@@ -493,7 +501,7 @@ class _DeviceManageCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: HomeSecondaryButton(
-                  icon: Icons.tune_rounded,
+                  icon: AppIcons.tune_rounded,
                   label: 'Kalibrasi',
                   onTap: controller.calibrateSensor,
                 ),
@@ -502,7 +510,7 @@ class _DeviceManageCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           HomeSecondaryButton(
-            icon: Icons.bluetooth_disabled_rounded,
+            icon: AppIcons.bluetooth_disabled_rounded,
             label: 'Putuskan Perangkat',
             onTap: controller.disconnectDevice,
           ),
@@ -605,7 +613,10 @@ class _MenuSection extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: homeMuted),
+                    const Icon(
+                      AppIcons.chevron_right_rounded,
+                      color: homeMuted,
+                    ),
                   ],
                 ),
               ),

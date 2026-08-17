@@ -36,10 +36,13 @@ dependencies:
   cupertino_icons: ^1.0.8
   get: ^4.7.3
   flutter_secure_storage: ^10.0.0
+  google_fonts: ^8.2.1
+  lucide_icons_flutter: ^3.1.15
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -58,6 +61,14 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/icon-logo/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon-logo/launcher_icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
