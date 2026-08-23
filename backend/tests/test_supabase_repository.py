@@ -85,6 +85,45 @@ class SupabaseRepositoryTest(unittest.TestCase):
             json.loads(captured[0].data.decode('utf-8'))['user_id'], 'user-1',
         )
 
+    def test_update_measurement_replaces_data_for_the_owned_record(self) -> None:
+        captured: list[Request] = []
+
+        def transport(request: Request):
+            captured.append(request)
+            return 200, [{
+                'id': 9,
+                'device_id': 'SOIL-001',
+                'field_name': 'Lahan A',
+                'measured_at': '2026-08-16T08:00:00+00:00',
+                'payload': {'ph': 6.2},
+                'analysis': {'soil_score': 92},
+            }]
+
+        repository = SupabaseRepository(
+            project_url='https://example.supabase.co',
+            publishable_key='sb_publishable_test',
+            secret_key='sb_secret_test',
+            transport=transport,
+        )
+        updated = repository.update_measurement(
+            9,
+            user_id='user-1',
+            device_id='SOIL-001',
+            field_name='Lahan A',
+            measured_at='2026-08-16T08:00:00+00:00',
+            payload={'ph': 6.2},
+            analysis={'soil_score': 92},
+        )
+
+        self.assertEqual(updated['measurement']['ph'], 6.2)
+        self.assertEqual(captured[0].get_method(), 'PATCH')
+        self.assertIn('id=eq.9', captured[0].full_url)
+        self.assertIn('user_id=eq.user-1', captured[0].full_url)
+        self.assertEqual(
+            json.loads(captured[0].data.decode('utf-8'))['analysis']['soil_score'],
+            92,
+        )
+
     def test_verify_email_otp_uses_email_flow(self) -> None:
         captured: list[Request] = []
 

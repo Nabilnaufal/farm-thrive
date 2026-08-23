@@ -50,6 +50,7 @@ class HomeController extends GetxController {
   final isAnalyzingMeasurement = false.obs;
   final isSavingProfile = false.obs;
   final selectedHistoryId = RxnInt();
+  final updatingMeasurementId = RxnInt();
   final historyTitle = ''.obs;
   final fieldName = 'Lahan Saya'.obs;
   final fieldArea = 'Belum diatur'.obs;
@@ -157,9 +158,8 @@ class HomeController extends GetxController {
   }
 
   void startMeasurement() {
-    selectedHistoryId.value = null;
-    historyTitle.value = '';
-    if (_isSupportedCrop(fieldCrop.value)) {
+    if (updatingMeasurementId.value == null &&
+        _isSupportedCrop(fieldCrop.value)) {
       selectedCrop.value = fieldCrop.value;
     }
     if (deviceConnection.value != DeviceConnection.connected) {
@@ -201,6 +201,7 @@ class HomeController extends GetxController {
   void resetMeasurement() {
     _currentMeasurementSaved = false;
     selectedHistoryId.value = null;
+    updatingMeasurementId.value = null;
     historyTitle.value = '';
     measurementStage.value = MeasurementStage.prepare;
   }
@@ -210,28 +211,56 @@ class HomeController extends GetxController {
 
     isSavingMeasurement.value = true;
     try {
-      final id = await provider.createMeasurement(
-        deviceId: 'SOIL-001',
-        fieldName: fieldNameInputController.text.trim().isEmpty
-            ? 'Tanah Lahan A'
-            : fieldNameInputController.text.trim(),
-        targetCrop: selectedCrop.value,
-        measuredAt: DateTime.now(),
-        ph: _requiredValue(phInputController),
-        moisture: _requiredValue(moistureInputController),
-        temperature: _requiredValue(temperatureInputController),
-        nitrogen: _requiredValue(nitrogenInputController),
-        phosphorus: _requiredValue(phosphorusInputController),
-        potassium: _requiredValue(potassiumInputController),
-        ec: _optionalValue(ecInputController),
-        rainfall: _optionalValue(rainfallInputController),
-      );
+      final field = fieldNameInputController.text.trim().isEmpty
+          ? 'Tanah Lahan A'
+          : fieldNameInputController.text.trim();
+      final measuredAt = measurementAt.value ?? DateTime.now();
+      final updateId = updatingMeasurementId.value;
+      MeasurementHistory? updatedHistory;
+      final int? id;
+      if (updateId == null) {
+        id = await provider.createMeasurement(
+          deviceId: 'SOIL-001',
+          fieldName: field,
+          targetCrop: selectedCrop.value,
+          measuredAt: measuredAt,
+          ph: _requiredValue(phInputController),
+          moisture: _requiredValue(moistureInputController),
+          temperature: _requiredValue(temperatureInputController),
+          nitrogen: _requiredValue(nitrogenInputController),
+          phosphorus: _requiredValue(phosphorusInputController),
+          potassium: _requiredValue(potassiumInputController),
+          ec: _optionalValue(ecInputController),
+          rainfall: _optionalValue(rainfallInputController),
+        );
+      } else {
+        updatedHistory = await provider.updateMeasurement(
+          id: updateId,
+          deviceId: 'SOIL-001',
+          fieldName: field,
+          targetCrop: selectedCrop.value,
+          measuredAt: measuredAt,
+          ph: _requiredValue(phInputController),
+          moisture: _requiredValue(moistureInputController),
+          temperature: _requiredValue(temperatureInputController),
+          nitrogen: _requiredValue(nitrogenInputController),
+          phosphorus: _requiredValue(phosphorusInputController),
+          potassium: _requiredValue(potassiumInputController),
+          ec: _optionalValue(ecInputController),
+          rainfall: _optionalValue(rainfallInputController),
+        );
+        id = updatedHistory.id;
+      }
       _currentMeasurementSaved = true;
       selectedHistoryId.value = id;
       await loadDashboard();
+      final savedHistory = updatedHistory ?? _historyById(id);
+      if (savedHistory != null) _applyHistory(savedHistory);
       showAppSnackbar(
-        'Pengukuran tersimpan',
-        'Data lahan berhasil disimpan. Hasil analisis siap ditinjau.',
+        updateId == null ? 'Pengukuran tersimpan' : 'Pengukuran diperbarui',
+        updateId == null
+            ? 'Data lahan berhasil disimpan. Hasil analisis siap ditinjau.'
+            : 'Data sensor dan rekomendasi terbaru sudah diperbarui.',
         tone: AppSnackbarTone.success,
       );
       return true;
@@ -273,9 +302,49 @@ class HomeController extends GetxController {
       }
     }
     _applyHistory(detail);
+    updatingMeasurementId.value = null;
     selectedHistoryId.value = detail.id;
     historyTitle.value = detail.fieldName;
     changeTab(2);
+  }
+
+  Future<void> remeasureHistory(MeasurementHistory history) async {
+    if (history.id == null) {
+      showAppSnackbar(
+        'Pengukuran tidak dapat diperbarui',
+        'Riwayat contoh tidak memiliki ID data di server.',
+        tone: AppSnackbarTone.info,
+      );
+      return;
+    }
+    var detail = history;
+    if (!history.hasDetails) {
+      try {
+        detail = await provider.fetchMeasurement(history.id!);
+      } catch (_) {
+        showAppSnackbar(
+          'Data pengukuran belum dimuat',
+          'Periksa koneksi internet, lalu coba lagi.',
+          tone: AppSnackbarTone.error,
+        );
+        return;
+      }
+    }
+    _applyHistory(detail);
+    _fillMeasurementInputs(detail);
+    _currentMeasurementSaved = false;
+    draftParameters.clear();
+    measurementAt.value = null;
+    updatingMeasurementId.value = detail.id;
+    selectedHistoryId.value = detail.id;
+    historyTitle.value = detail.fieldName;
+    measurementStage.value = MeasurementStage.prepare;
+    changeTab(1);
+    showAppSnackbar(
+      'Ukur ulang ${detail.fieldName}',
+      'Nilai sebelumnya telah diisi. Ubah dengan hasil pembacaan terbaru.',
+      tone: AppSnackbarTone.info,
+    );
   }
 
   Future<void> deleteHistory(MeasurementHistory history) async {
@@ -404,6 +473,29 @@ class HomeController extends GetxController {
     fieldNameInputController.text = history.fieldName;
   }
 
+  MeasurementHistory? _historyById(int? id) {
+    if (id == null) return null;
+    for (final history in histories) {
+      if (history.id == id) return history;
+    }
+    return null;
+  }
+
+  void _fillMeasurementInputs(MeasurementHistory history) {
+    void setValue(TextEditingController controller, String value) {
+      if (value.isNotEmpty && value != '-') controller.text = value;
+    }
+
+    setValue(phInputController, history.ph);
+    setValue(moistureInputController, history.moisture);
+    setValue(temperatureInputController, history.temperature);
+    setValue(nitrogenInputController, history.nitrogen);
+    setValue(phosphorusInputController, history.phosphorus);
+    setValue(potassiumInputController, history.potassium);
+    setValue(ecInputController, history.ec);
+    setValue(rainfallInputController, history.rainfall);
+  }
+
   void _applyProfile(Map<String, String> profile) {
     fieldName.value = profile['field_name']?.isNotEmpty == true
         ? profile['field_name']!
@@ -423,14 +515,8 @@ class HomeController extends GetxController {
     fieldNameInputController.text = fieldName.value;
   }
 
-  static bool _isSupportedCrop(String crop) => const {
-    'Padi',
-    'Jagung',
-    'Cabai',
-    'Tomat',
-    'Kedelai',
-    'Sayuran',
-  }.contains(crop);
+  static bool _isSupportedCrop(String crop) =>
+      const {'Padi', 'Jagung', 'Tomat'}.contains(crop);
 
   Map<String, double>? _readMeasurementValues() {
     final required = {

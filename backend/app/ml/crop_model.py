@@ -21,11 +21,29 @@ class CropRecommendationModel:
     def __init__(self, payload: dict[str, Any]) -> None:
         self.version = str(payload.get('version', 'baseline-centroid-v1'))
         self.sources = list(payload.get('sources', []))
+        self.reference_range_method = str(
+            payload.get('reference_range_method', 'unavailable'),
+        )
         self._scale = {
             key: max(float(value), 1e-6)
             for key, value in payload.get('scale', {}).items()
         }
         self._classes = payload.get('classes', {})
+
+    def reference_ranges(self, label: str) -> dict[str, tuple[float, float]] | None:
+        """Return dataset-derived parameter intervals for a trained crop class."""
+        item = self._classes.get(label)
+        raw_ranges = item.get('reference_ranges') if isinstance(item, dict) else None
+        if not isinstance(raw_ranges, dict):
+            return None
+        try:
+            ranges = {
+                key: (float(raw_ranges[key][0]), float(raw_ranges[key][1]))
+                for key in FEATURES
+            }
+        except (KeyError, IndexError, TypeError, ValueError):
+            return None
+        return ranges if all(minimum < maximum for minimum, maximum in ranges.values()) else None
 
     @classmethod
     def load_default(cls) -> CropRecommendationModel | None:

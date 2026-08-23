@@ -64,6 +64,16 @@ def rows_from(path: Path):
                 continue
 
 
+def percentile(values: list[float], fraction: float) -> float:
+    """Calculate an interpolated percentile without a numeric dependency."""
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * fraction
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    remainder = position - lower
+    return ordered[lower] + (ordered[upper] - ordered[lower]) * remainder
+
+
 def main() -> None:
     datasets = [
         ROOT / 'assets' / 'datasets' / 'Crop_recommendation.csv',
@@ -92,11 +102,21 @@ def main() -> None:
                 key: round(sum(row[key] for row in rows) / len(rows), 6)
                 for key in FEATURES
             },
+            # The middle 50% of the training samples becomes the reference
+            # interval for parameter analysis, rather than a hard-coded range.
+            'reference_ranges': {
+                key: [
+                    round(percentile([row[key] for row in rows], .25), 6),
+                    round(percentile([row[key] for row in rows], .75), 6),
+                ]
+                for key in FEATURES
+            },
         }
     payload = {
         'version': 'baseline-centroid-v1',
         'sources': [str(path.relative_to(ROOT)) for path in datasets],
         'features': list(FEATURES),
+        'reference_range_method': 'training_data_p25_p75',
         'scale': scale,
         'classes': classes,
     }

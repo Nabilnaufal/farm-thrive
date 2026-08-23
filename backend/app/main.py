@@ -145,10 +145,9 @@ def me(user: dict = Depends(current_user)) -> dict:
     return {'id': user['id'], 'name': user['name'], 'email': user['email']}
 
 
-@app.post('/api/v1/measurements', status_code=201)
-def create_measurement(
-    request: MeasurementRequest, user: dict = Depends(current_user),
-) -> dict:
+def _measurement_and_analysis(
+    request: MeasurementRequest, *, user_id: str,
+) -> tuple[MeasurementInput, dict]:
     measurement = MeasurementInput(
         ph=request.ph,
         moisture=request.moisture,
@@ -164,7 +163,7 @@ def create_measurement(
     except MeasurementValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    field_profile = _repository().get_profile(user_id=user['id'])
+    field_profile = _repository().get_profile(user_id=user_id)
     analysis['field_context'] = {
         'field_name': request.field_name,
         'field_area': field_profile.get('field_area', ''),
@@ -178,6 +177,14 @@ def create_measurement(
         ),
     }
 
+    return measurement, analysis
+
+
+@app.post('/api/v1/measurements', status_code=201)
+def create_measurement(
+    request: MeasurementRequest, user: dict = Depends(current_user),
+) -> dict:
+    measurement, analysis = _measurement_and_analysis(request, user_id=user['id'])
     return _repository().save(
         user_id=user['id'],
         device_id=request.device_id,
@@ -186,6 +193,27 @@ def create_measurement(
         payload={**asdict(measurement), 'target_crop': request.target_crop},
         analysis=analysis,
     )
+
+
+@app.patch('/api/v1/measurements/{measurement_id}')
+def update_measurement(
+    measurement_id: int,
+    request: MeasurementRequest,
+    user: dict = Depends(current_user),
+) -> dict:
+    measurement, analysis = _measurement_and_analysis(request, user_id=user['id'])
+    updated = _repository().update_measurement(
+        measurement_id,
+        user_id=user['id'],
+        device_id=request.device_id,
+        field_name=request.field_name,
+        measured_at=request.measured_at.isoformat(),
+        payload={**asdict(measurement), 'target_crop': request.target_crop},
+        analysis=analysis,
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail='Pengukuran tidak ditemukan.')
+    return updated
 
 
 @app.patch('/api/v1/measurements/{measurement_id}/checklist')
@@ -253,5 +281,7 @@ def dashboard(user: dict = Depends(current_user)) -> dict:
             'status': 'connected' if latest else 'unknown',
         },
         'latest_measurement': latest,
-        'history': _repository().list(user_id=user['id'], limit=10),
+        # Grafik perkembangan harus memakai riwayat aktual tiap lahan, bukan
+        # hanya sepuluh data dashboard terbaru dari seluruh lahan.
+        'history': _repository().list(user_id=user['id'], limit=100),
     }

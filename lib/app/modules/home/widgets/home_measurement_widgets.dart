@@ -12,11 +12,14 @@ class HomeMeasurementWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isUpdating = controller.updatingMeasurementId.value != null;
     return HomePageScaffold(
       children: [
-        const HomeTopHeader(
-          title: 'Pengukuran Tanah',
-          subtitle: 'Hubungkan perangkat dan ukur kondisi tanah di lapangan.',
+        HomeTopHeader(
+          title: isUpdating ? 'Ukur Ulang Lahan' : 'Pengukuran Tanah',
+          subtitle: isUpdating
+              ? 'Masukkan pembacaan terbaru untuk memperbarui data lahan.'
+              : 'Hubungkan perangkat dan ukur kondisi tanah di lapangan.',
           actionIcon: AppIcons.sensors_rounded,
         ),
         const SizedBox(height: 16),
@@ -127,6 +130,7 @@ class _PrepareMeasurement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isUpdating = controller.updatingMeasurementId.value != null;
     const steps = [
       'Masukkan sensor ke dalam tanah.',
       'Pastikan sensor berada pada kedalaman yang sesuai.',
@@ -137,12 +141,29 @@ class _PrepareMeasurement extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const HomeSectionHeader(title: 'Siapkan Pengukuran'),
+        HomeSectionHeader(
+          title: isUpdating ? 'Perbarui Pengukuran' : 'Siapkan Pengukuran',
+        ),
         const SizedBox(height: 12),
         HomeAppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isUpdating) ...[
+                const Text(
+                  'Mode ukur ulang',
+                  style: TextStyle(
+                    color: homeGreen,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Nilai terakhir sudah terisi. Ganti dengan pembacaan terbaru sebelum melanjutkan.',
+                  style: TextStyle(color: homeMuted, height: 1.35),
+                ),
+                const SizedBox(height: 18),
+              ],
               const Text(
                 'Tanaman yang akan ditanam',
                 style: TextStyle(
@@ -159,14 +180,7 @@ class _PrepareMeasurement extends StatelessWidget {
               const SizedBox(height: 12),
               Obx(() {
                 final crops = controller.crops.isEmpty
-                    ? const [
-                        'Padi',
-                        'Jagung',
-                        'Cabai',
-                        'Tomat',
-                        'Kedelai',
-                        'Sayuran',
-                      ]
+                    ? const ['Padi', 'Jagung', 'Tomat']
                     : controller.crops;
                 return Wrap(
                   spacing: 8,
@@ -210,7 +224,7 @@ class _PrepareMeasurement extends StatelessWidget {
               if (HomeController.manualSensorInputEnabled) ...[
                 const SizedBox(height: 20),
                 const Text(
-                  'Data sensor sementara',
+                  'Pratinjau Pembacaan Sensor',
                   style: TextStyle(
                     color: homeInk,
                     fontSize: 16,
@@ -219,7 +233,7 @@ class _PrepareMeasurement extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 const Text(
-                  'Masukkan nilai dummy sampai perangkat IoT tersedia. Mode ini dapat dimatikan saat sensor sudah terhubung.',
+                  'Menampilkan nilai parameter dari perangkat. Pastikan pembacaan stabil sebelum memulai pengukuran.',
                   style: TextStyle(color: homeMuted, height: 1.35),
                 ),
                 const SizedBox(height: 12),
@@ -271,7 +285,7 @@ class _PrepareMeasurement extends StatelessWidget {
                   color: Color(0xFFEAF3FF),
                   borderColor: Color(0xFFD7E7FA),
                   child: Text(
-                    'Mode sensor aktif. Pengukuran akan dimulai setelah data dari perangkat IoT diterima.',
+                    'Menunggu pembacaan sensor. Pengukuran akan dimulai setelah data dari perangkat diterima.',
                     style: TextStyle(color: homeInk, height: 1.35),
                   ),
                 ),
@@ -318,7 +332,7 @@ class _PrepareMeasurement extends StatelessWidget {
               const SizedBox(height: 18),
               HomePrimaryButton(
                 icon: AppIcons.play_arrow_rounded,
-                label: 'Mulai Pengukuran',
+                label: isUpdating ? 'Mulai Ukur Ulang' : 'Mulai Pengukuran',
                 onTap: controller.startMeasurement,
               ),
             ],
@@ -541,6 +555,7 @@ class _MeasurementResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isUpdating = controller.updatingMeasurementId.value != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -594,13 +609,17 @@ class _MeasurementResult extends StatelessWidget {
                   children: [
                     HomePrimaryButton(
                       icon: AppIcons.insights_rounded,
-                      label: 'Analisis Tanah',
+                      label: isUpdating
+                          ? 'Perbarui & Analisis Tanah'
+                          : 'Analisis Tanah',
                       onTap: controller.analyzeCurrentMeasurement,
                     ),
                     const SizedBox(height: 10),
                     HomeSecondaryButton(
                       icon: AppIcons.save_alt_rounded,
-                      label: 'Simpan Pengukuran',
+                      label: isUpdating
+                          ? 'Perbarui Pengukuran'
+                          : 'Simpan Pengukuran',
                       onTap: controller.saveCurrentMeasurement,
                     ),
                   ],
@@ -658,7 +677,7 @@ class _AnalysisLoadingCard extends StatelessWidget {
 }
 
 String _formatMeasurementDate(DateTime? value) {
-  final date = value ?? DateTime.now();
+  final date = (value ?? DateTime.now()).toUtc().add(const Duration(hours: 7));
   const months = [
     'Januari',
     'Februari',
@@ -675,5 +694,5 @@ String _formatMeasurementDate(DateTime? value) {
   ];
   final hour = date.hour.toString().padLeft(2, '0');
   final minute = date.minute.toString().padLeft(2, '0');
-  return '${date.day} ${months[date.month - 1]} ${date.year}  |  $hour:$minute';
+  return '${date.day} ${months[date.month - 1]} ${date.year}  |  $hour:$minute WIB';
 }

@@ -58,7 +58,9 @@ class HomeProvider extends GetConnect {
         'device_id': deviceId,
         'field_name': fieldName,
         'target_crop': targetCrop,
-        'measured_at': measuredAt.toIso8601String(),
+        // Kirim waktu sebagai UTC agar PostgreSQL menyimpan instant yang benar.
+        // toIso8601String() pada DateTime lokal tidak menyertakan offset zona waktu.
+        'measured_at': measuredAt.toUtc().toIso8601String(),
         'ph': ph,
         'moisture': moisture,
         'temperature': temperature,
@@ -91,6 +93,49 @@ class HomeProvider extends GetConnect {
     );
     if (!response.isOk || response.body is! Map) {
       throw StateError('Detail pengukuran tidak dapat dimuat.');
+    }
+    return _historyFromApi(_asMap(response.body));
+  }
+
+  Future<MeasurementHistory> updateMeasurement({
+    required int id,
+    required String deviceId,
+    required String fieldName,
+    required String targetCrop,
+    required DateTime measuredAt,
+    required double ph,
+    required double moisture,
+    required double temperature,
+    required double nitrogen,
+    required double phosphorus,
+    required double potassium,
+    double? ec,
+    double? rainfall,
+  }) async {
+    if (!isBackendConfigured) {
+      throw StateError('Pembaruan pengukuran belum tersedia.');
+    }
+    final response = await patch(
+      '/api/v1/measurements/$id',
+      {
+        'device_id': deviceId,
+        'field_name': fieldName,
+        'target_crop': targetCrop,
+        'measured_at': measuredAt.toUtc().toIso8601String(),
+        'ph': ph,
+        'moisture': moisture,
+        'temperature': temperature,
+        'nitrogen': nitrogen,
+        'phosphorus': phosphorus,
+        'potassium': potassium,
+        'ec': ec,
+        'rainfall': rainfall,
+      },
+      contentType: 'application/json',
+      headers: await _authenticatedHeaders(),
+    );
+    if (!response.isOk || response.body is! Map) {
+      throw StateError('Pengukuran tidak dapat diperbarui.');
     }
     return _historyFromApi(_asMap(response.body));
   }
@@ -320,26 +365,8 @@ class HomeProvider extends GetConnect {
           limitingParameters: ['pH', 'Nitrogen'],
         ),
         CropCompatibility(
-          name: 'Cabai',
-          score: 65,
-          note: 'Perbaiki parameter pembatas sebelum penanaman.',
-          limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
-        ),
-        CropCompatibility(
           name: 'Tomat',
           score: 68,
-          note: 'Perbaiki parameter pembatas sebelum penanaman.',
-          limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
-        ),
-        CropCompatibility(
-          name: 'Kedelai',
-          score: 74,
-          note: 'Kondisi tanah cukup sesuai setelah perbaikan awal.',
-          limitingParameters: ['pH', 'Kalium'],
-        ),
-        CropCompatibility(
-          name: 'Sayuran',
-          score: 67,
           note: 'Perbaiki parameter pembatas sebelum penanaman.',
           limitingParameters: ['pH', 'Nitrogen', 'Kalium'],
         ),
@@ -358,8 +385,8 @@ class HomeProvider extends GetConnect {
       soilDescription:
           _asMap(analysis['condition'])['description']?.toString() ?? '',
       analysisSummary:
-          analysis['analysis_method'] == 'expert_knowledge_rules_v1'
-          ? 'Analisis berbasis aturan ahli tervalidasi'
+          analysis['analysis_method'] == 'training_data_reference_ranges_v1'
+          ? 'Analisis berbasis data pelatihan tanaman'
           : 'Hasil analisis tanah',
       analysisContext: _fieldContextText(analysis['field_context']),
       targetCrop: analysis['target_crop']?.toString() ?? 'Jagung',
@@ -458,7 +485,7 @@ class HomeProvider extends GetConnect {
         : const {2, 3};
     return MeasurementHistory(
       id: _asIntOrNull(item['id']),
-      measuredAt: DateTime.tryParse(item['measured_at']?.toString() ?? ''),
+      measuredAt: _parseMeasurementAt(item['measured_at']),
       date: _formatMeasurementDate(item['measured_at']),
       fieldName: item['field_name']?.toString() ?? 'Lahan tanpa nama',
       score: _asInt(analysis['soil_score']),
@@ -467,10 +494,14 @@ class HomeProvider extends GetConnect {
       nitrogen: _formatValue(measurement['nitrogen']),
       phosphorus: _formatValue(measurement['phosphorus']),
       potassium: _formatValue(measurement['potassium']),
+      moisture: _formatValue(measurement['moisture']),
+      temperature: _formatValue(measurement['temperature']),
+      ec: _formatValue(measurement['ec']),
+      rainfall: _formatValue(measurement['rainfall']),
       description: condition['description']?.toString() ?? '',
       analysisSummary:
-          analysis['analysis_method'] == 'expert_knowledge_rules_v1'
-          ? 'Analisis berbasis aturan ahli tervalidasi'
+          analysis['analysis_method'] == 'training_data_reference_ranges_v1'
+          ? 'Analisis berbasis data pelatihan tanaman'
           : 'Hasil analisis tanah',
       analysisContext: _fieldContextText(analysis['field_context']),
       targetCrop: analysis['target_crop']?.toString() ?? 'Jagung',
@@ -509,7 +540,7 @@ class HomeProvider extends GetConnect {
   }
 
   static String _formatMeasurementDate(dynamic value) {
-    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    final date = _parseMeasurementAt(value)?.add(const Duration(hours: 7));
     if (date == null) return value?.toString() ?? '-';
     const months = [
       'Jan',
@@ -527,8 +558,11 @@ class HomeProvider extends GetConnect {
     ];
     final hour = date.hour.toString().padLeft(2, '0');
     final minute = date.minute.toString().padLeft(2, '0');
-    return '${date.day} ${months[date.month - 1]} ${date.year} • $hour.$minute';
+    return '${date.day} ${months[date.month - 1]} ${date.year} • $hour.$minute WIB';
   }
+
+  static DateTime? _parseMeasurementAt(dynamic value) =>
+      DateTime.tryParse(value?.toString() ?? '')?.toUtc();
 
   static String _fieldContextText(dynamic value) {
     final context = _asMap(value);

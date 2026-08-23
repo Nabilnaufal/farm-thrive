@@ -1,12 +1,12 @@
 # SoilSense backend
 
-API ini menerima hasil sensor atau input dummy sementara, memvalidasinya, menyimpan data ke Supabase Auth/PostgreSQL, dan menjalankan analisis kondisi tanah. Rekomendasi perbaikan dihasilkan oleh aturan berbasis pengetahuan ahli yang dapat ditinjau (`expert_knowledge_rules_v1`), bukan oleh model AI yang mengarang dosis pupuk. Model baseline rekomendasi tanaman dilatih dari dataset lokal dan berjalan di backend.
+API ini menerima hasil sensor atau input form sementara, memvalidasinya, menyimpan data ke Supabase Auth/PostgreSQL, dan menjalankan analisis kondisi tanah. Rentang pembanding pH, kelembapan, suhu, N, P, dan K diambil dari persentil 25–75 data pelatihan untuk tanaman yang dipilih (`training_data_reference_ranges_v1`). Saran perbaikan dipicu oleh parameter yang berada di luar rentang tersebut dan tidak menetapkan dosis pupuk otomatis.
 
-Sebelum pengukuran, pengguna memilih tanaman target. Backend menyesuaikan rentang
-pH, kelembapan, suhu, N, P, K, dan EC untuk Padi, Jagung, Cabai, Tomat, Kedelai,
-atau Sayuran. Profil ini adalah konfigurasi referensi awal dan harus divalidasi
-serta disesuaikan oleh ahli pertanian setempat terhadap varietas, metode kalibrasi
-sensor, musim, dan kondisi lahan; aplikasi tidak menetapkan dosis pupuk otomatis.
+Saat ini dataset memiliki kelas yang cocok dengan pilihan aplikasi untuk Padi,
+Jagung, dan Tomat. Ketiga tanaman tersebut menggunakan rentang hasil pelatihan;
+Cabai, Kedelai, dan kategori Sayuran belum ditampilkan sebagai target sampai data
+pelatihannya tersedia. Rentang tetap perlu divalidasi terhadap varietas, kalibrasi
+sensor, musim, dan hasil uji laboratorium di lokasi setempat.
 
 ## Jalankan lokal
 
@@ -37,8 +37,9 @@ cd backend
 .venv/bin/python training/train_crop_model.py
 ```
 
-Model ini hanya memberikan sinyal rekomendasi tanaman. Rekomendasi perbaikan
-tanah tetap berasal dari rentang aturan ahli dan harus divalidasi di lapangan.
+Selain centroid untuk rekomendasi tanaman, output model menyimpan persentil 25–75
+per parameter dan per kelas tanaman. Rentang inilah yang dipakai analisis tanah.
+Saran tindakannya tetap bersifat panduan dan harus divalidasi di lapangan.
 
 ## Hubungkan Flutter
 
@@ -60,6 +61,7 @@ ke API, kemudian memuat ulang dashboard, analisis, dan riwayat dari backend.
 
 - `GET /health` — pemeriksaan layanan.
 - `POST /api/v1/measurements` — validasi, analisis, dan simpan satu pengukuran.
+- `PATCH /api/v1/measurements/{id}` — ukur ulang, hitung ulang analisis, dan perbarui satu pengukuran milik pengguna.
 - `GET /api/v1/measurements` — riwayat pengukuran terbaru.
 - `GET /api/v1/measurements/{id}` — detail pengukuran dan analisisnya.
 - `GET /api/v1/dashboard` — data terbaru dan riwayat untuk dashboard Flutter.

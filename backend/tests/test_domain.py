@@ -1,6 +1,7 @@
 import unittest
 
 from app.domain import MeasurementInput, MeasurementValidationError, SoilAnalysisEngine
+from app.ml.crop_model import crop_model
 
 
 class SoilAnalysisEngineTest(unittest.TestCase):
@@ -8,14 +9,15 @@ class SoilAnalysisEngineTest(unittest.TestCase):
         self.engine = SoilAnalysisEngine()
 
     def test_optimal_measurement_is_ready_to_plant(self) -> None:
+        maize = crop_model._classes['maize']['centroid']
         analysis = self.engine.analyze(
             MeasurementInput(
-                ph=6.0,
-                moisture=48,
-                temperature=29,
-                nitrogen=50,
-                phosphorus=30,
-                potassium=40,
+                ph=maize['ph'],
+                moisture=maize['moisture'],
+                temperature=maize['temperature'],
+                nitrogen=maize['nitrogen'],
+                phosphorus=maize['phosphorus'],
+                potassium=maize['potassium'],
                 ec=0.8,
             ),
         )
@@ -23,7 +25,9 @@ class SoilAnalysisEngineTest(unittest.TestCase):
         self.assertEqual(analysis['soil_score'], 100)
         self.assertEqual(analysis['condition']['label'], 'Siap Ditanami')
         self.assertEqual(analysis['recommendations'], [])
-        self.assertEqual(analysis['analysis_method'], 'expert_knowledge_rules_v1')
+        self.assertEqual(
+            analysis['analysis_method'], 'training_data_reference_ranges_v1',
+        )
 
     def test_low_nitrogen_creates_a_traceable_recommendation(self) -> None:
         analysis = self.engine.analyze(
@@ -31,7 +35,7 @@ class SoilAnalysisEngineTest(unittest.TestCase):
                 ph=5.4,
                 moisture=48,
                 temperature=29,
-                nitrogen=24,
+                nitrogen=0,
                 phosphorus=32,
                 potassium=18,
             ),
@@ -47,7 +51,7 @@ class SoilAnalysisEngineTest(unittest.TestCase):
         )
         self.assertEqual(nitrogen['status'], 'Rendah')
         self.assertEqual(recommendation['priority'], 'Tinggi')
-        self.assertEqual(recommendation['basis']['actual_value'], 24)
+        self.assertEqual(recommendation['basis']['actual_value'], 0)
 
     def test_impossible_sensor_value_is_rejected(self) -> None:
         with self.assertRaises(MeasurementValidationError):
@@ -64,12 +68,12 @@ class SoilAnalysisEngineTest(unittest.TestCase):
 
     def test_target_crop_changes_the_parameter_targets_and_score(self) -> None:
         measurement = MeasurementInput(
-            ph=6.2,
-            moisture=45,
-            temperature=29,
-            nitrogen=50,
-            phosphorus=30,
-            potassium=40,
+            ph=6.5,
+            moisture=47,
+            temperature=27,
+            nitrogen=40,
+            phosphorus=47,
+            potassium=55,
             ec=0.8,
         )
 
@@ -83,8 +87,8 @@ class SoilAnalysisEngineTest(unittest.TestCase):
             item for item in maize['parameters'] if item['key'] == 'moisture'
         )
         self.assertEqual(rice['target_crop'], 'Padi')
-        self.assertEqual(rice_moisture['status'], 'Rendah')
-        self.assertEqual(maize_moisture['status'], 'Optimal')
+        self.assertEqual(rice_moisture['status'], 'Optimal')
+        self.assertEqual(maize_moisture['status'], 'Rendah')
         self.assertNotEqual(rice['soil_score'], maize['soil_score'])
 
 

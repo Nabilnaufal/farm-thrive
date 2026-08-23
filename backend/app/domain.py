@@ -30,106 +30,63 @@ class ParameterSpec:
     unit: str
     minimum: float
     maximum: float
-    target_minimum: float
-    target_maximum: float
     weight: float
 
 
 @dataclass(frozen=True)
 class CropProfile:
     name: str
-    targets: dict[str, tuple[float, float]]
+    model_label: str
     note: str
 
 
 PARAMETER_SPECS = (
-    ParameterSpec('ph', 'pH', '', 0, 14, 5.5, 6.5, 20),
-    ParameterSpec('moisture', 'Kelembapan', '%', 0, 100, 30, 60, 15),
-    ParameterSpec('temperature', 'Suhu', '°C', -10, 70, 24, 32, 10),
-    ParameterSpec('nitrogen', 'Nitrogen', 'mg/kg', 0, 2000, 40, 60, 17),
-    ParameterSpec('phosphorus', 'Fosfor', 'mg/kg', 0, 2000, 20, 40, 17),
-    ParameterSpec('potassium', 'Kalium', 'mg/kg', 0, 2000, 30, 50, 17),
-    ParameterSpec('ec', 'EC', 'mS/cm', 0, 20, 0.2, 1.2, 4),
+    ParameterSpec('ph', 'pH', '', 0, 14, 20),
+    ParameterSpec('moisture', 'Kelembapan', '%', 0, 100, 15),
+    ParameterSpec('temperature', 'Suhu', '°C', -10, 70, 10),
+    ParameterSpec('nitrogen', 'Nitrogen', 'mg/kg', 0, 2000, 18),
+    ParameterSpec('phosphorus', 'Fosfor', 'mg/kg', 0, 2000, 18),
+    ParameterSpec('potassium', 'Kalium', 'mg/kg', 0, 2000, 19),
 )
 
 
-# Initial reference profiles. The sensor's mg/kg calibration and each profile
-# must be reviewed by a local agronomist before production use.
+# Only crops with labels in the supplied datasets are eligible for
+# dataset-derived analysis. The target ranges are read from the trained model.
 CROP_PROFILES = {
     'Padi': CropProfile(
         name='Padi',
-        targets={
-            'ph': (5.5, 6.5), 'moisture': (60, 85), 'temperature': (24, 32),
-            'nitrogen': (40, 60), 'phosphorus': (20, 40), 'potassium': (30, 50),
-            'ec': (0.2, 1.2),
-        },
-        note='Profil awal padi; sesuaikan dengan sistem sawah, varietas, dan pengelolaan air.',
+        model_label='rice',
+        note='Patokan dibentuk dari sampel kelas rice pada dataset pelatihan.',
     ),
     'Jagung': CropProfile(
         name='Jagung',
-        targets={
-            'ph': (5.8, 7.0), 'moisture': (40, 60), 'temperature': (20, 30),
-            'nitrogen': (45, 70), 'phosphorus': (25, 45), 'potassium': (35, 55),
-            'ec': (0.2, 1.2),
-        },
-        note='Profil awal jagung; sesuaikan dengan varietas, tekstur tanah, dan musim tanam.',
-    ),
-    'Cabai': CropProfile(
-        name='Cabai',
-        targets={
-            'ph': (6.0, 6.8), 'moisture': (50, 70), 'temperature': (22, 30),
-            'nitrogen': (45, 65), 'phosphorus': (25, 45), 'potassium': (40, 60),
-            'ec': (0.8, 2.0),
-        },
-        note='Profil awal cabai; verifikasi EC dan kebutuhan hara terhadap metode budidaya lokal.',
+        model_label='maize',
+        note='Patokan dibentuk dari sampel kelas maize pada dataset pelatihan.',
     ),
     'Tomat': CropProfile(
         name='Tomat',
-        targets={
-            'ph': (5.5, 7.0), 'moisture': (50, 70), 'temperature': (20, 30),
-            'nitrogen': (40, 60), 'phosphorus': (25, 45), 'potassium': (40, 60),
-            'ec': (0.8, 2.0),
-        },
-        note='Profil awal tomat; kebutuhan aktual bergantung fase vegetatif atau pembuahan.',
-    ),
-    'Kedelai': CropProfile(
-        name='Kedelai',
-        targets={
-            'ph': (6.0, 7.0), 'moisture': (35, 60), 'temperature': (20, 30),
-            'nitrogen': (30, 50), 'phosphorus': (25, 45), 'potassium': (35, 55),
-            'ec': (0.2, 1.5),
-        },
-        note='Profil awal kedelai; evaluasi juga inokulasi rhizobium dan riwayat tanaman legum.',
-    ),
-    'Sayuran': CropProfile(
-        name='Sayuran',
-        targets={
-            'ph': (5.5, 7.0), 'moisture': (45, 65), 'temperature': (20, 30),
-            'nitrogen': (40, 60), 'phosphorus': (25, 45), 'potassium': (35, 55),
-            'ec': (0.5, 1.8),
-        },
-        note='Profil awal sayuran umum; pilih profil spesifik komoditas saat tersedia.',
+        model_label='tomato',
+        note='Patokan dibentuk dari sampel kelas tomato pada dataset pelatihan.',
     ),
 }
 
 
 class SoilAnalysisEngine:
-    """Deterministic analysis with reviewed soil-range rules.
+    """Analysis using parameter intervals learned from supplied datasets."""
 
-    The service deliberately does not present its result as ML output. A trained
-    model can later replace this implementation behind the same interface.
-    """
-
-    method = 'expert_knowledge_rules_v1'
+    method = 'training_data_reference_ranges_v1'
 
     def analyze(self, measurement: MeasurementInput, *, target_crop: str = 'Jagung') -> dict[str, Any]:
         self._validate(measurement)
         profile = CROP_PROFILES.get(target_crop)
         if profile is None:
-            raise MeasurementValidationError('Tanaman target tidak didukung.')
+            raise MeasurementValidationError(
+                'Dataset saat ini hanya mendukung target Padi, Jagung, atau Tomat.',
+            )
+        targets = self._targets_for(profile)
         parameters = [
             self._parameter_result(
-                spec, getattr(measurement, spec.key), profile.targets[spec.key],
+                spec, getattr(measurement, spec.key), targets[spec.key],
             )
             for spec in PARAMETER_SPECS
             if getattr(measurement, spec.key) is not None
@@ -140,7 +97,9 @@ class SoilAnalysisEngine:
             'analysis_method': self.method,
             'target_crop': profile.name,
             'crop_profile': {
-                'validation_status': 'needs_local_expert_validation',
+                'validation_status': 'dataset_derived_needs_local_validation',
+                'model_label': profile.model_label,
+                'reference_range_method': crop_model.reference_range_method if crop_model else 'unavailable',
                 'note': profile.note,
             },
             'soil_score': score,
@@ -151,17 +110,25 @@ class SoilAnalysisEngine:
             'crop_compatibility': self._crop_compatibility(measurement),
             'ml_crop_recommendation': ml_crop_recommendation,
             'expert_note': (
-                'Rekomendasi disusun dari rentang parameter yang telah ditetapkan '
-                'dan perlu disesuaikan oleh ahli setempat dengan jenis tanaman, '
-                'riwayat lahan, serta hasil uji laboratorium.'
+                'Rentang pembanding berasal dari persentil 25–75 data pelatihan '
+                'tanaman terkait dan tetap perlu divalidasi dengan uji laboratorium lokal.'
             ),
         }
+
+    @staticmethod
+    def _targets_for(profile: CropProfile) -> dict[str, tuple[float, float]]:
+        if crop_model is None:
+            raise MeasurementValidationError('Model dataset belum tersedia di server.')
+        targets = crop_model.reference_ranges(profile.model_label)
+        if targets is None:
+            raise MeasurementValidationError(
+                f'Rentang data pelatihan untuk {profile.name} belum tersedia.',
+            )
+        return targets
 
     def _validate(self, measurement: MeasurementInput) -> None:
         for spec in PARAMETER_SPECS:
             value = getattr(measurement, spec.key)
-            if value is None and spec.key == 'ec':
-                continue
             if value is None or not isfinite(value):
                 raise MeasurementValidationError(
                     f'Nilai {spec.label} harus berupa angka yang valid.',
@@ -171,6 +138,10 @@ class SoilAnalysisEngine:
                     f'Nilai {spec.label} harus berada pada rentang '
                     f'{spec.minimum}–{spec.maximum} {spec.unit}.',
                 )
+        if measurement.ec is not None and (
+            not isfinite(measurement.ec) or not 0 <= measurement.ec <= 20
+        ):
+            raise MeasurementValidationError('Nilai EC harus berada pada rentang 0–20 mS/cm.')
         if measurement.rainfall is not None and (
             not isfinite(measurement.rainfall) or not 0 <= measurement.rainfall <= 2000
         ):
@@ -268,7 +239,7 @@ class SoilAnalysisEngine:
                     'parameter': parameter['name'],
                     'actual_value': parameter['value'],
                     'target_range': parameter['recommended_range'],
-                    'rule': 'Rentang parameter tervalidasi pada basis pengetahuan ahli.',
+                    'rule': 'Rentang persentil 25–75 dari data pelatihan tanaman.',
                 },
             })
         return sorted(results, key=lambda item: item['priority'] != 'Tinggi')
@@ -293,9 +264,10 @@ class SoilAnalysisEngine:
     def _crop_compatibility(self, measurement: MeasurementInput) -> list[dict[str, Any]]:
         results = []
         for profile in CROP_PROFILES.values():
+            targets = self._targets_for(profile)
             parameters = [
                 self._parameter_result(
-                    spec, getattr(measurement, spec.key), profile.targets[spec.key],
+                    spec, getattr(measurement, spec.key), targets[spec.key],
                 )
                 for spec in PARAMETER_SPECS
                 if getattr(measurement, spec.key) is not None

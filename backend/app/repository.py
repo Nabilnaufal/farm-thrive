@@ -160,6 +160,33 @@ class SupabaseRepository:
         )
         return self._row_to_dict(rows[0]) if isinstance(rows, list) and rows else None
 
+    def update_measurement(
+        self,
+        measurement_id: int,
+        *,
+        user_id: str,
+        device_id: str,
+        field_name: str,
+        measured_at: str,
+        payload: dict[str, Any],
+        analysis: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        """Replace sensor data and its derived analysis for one owned record."""
+        rows = self._request(
+            'PATCH',
+            f'/rest/v1/measurements?id=eq.{measurement_id}&user_id=eq.{user_id}',
+            key=self._secret_key,
+            payload={
+                'device_id': device_id,
+                'field_name': field_name,
+                'measured_at': measured_at,
+                'payload': payload,
+                'analysis': analysis,
+            },
+            headers={'Prefer': 'return=representation'},
+        )
+        return self._row_to_dict(rows[0]) if isinstance(rows, list) and rows else None
+
     def delete(self, measurement_id: int, *, user_id: str) -> bool:
         self._request(
             'DELETE',

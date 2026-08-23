@@ -15,6 +15,10 @@ class MeasurementHistory {
     required this.nitrogen,
     required this.phosphorus,
     required this.potassium,
+    this.moisture = '',
+    this.temperature = '',
+    this.ec = '',
+    this.rainfall = '',
     this.description = '',
     this.analysisSummary = '',
     this.analysisContext = '',
@@ -36,6 +40,10 @@ class MeasurementHistory {
   final String nitrogen;
   final String phosphorus;
   final String potassium;
+  final String moisture;
+  final String temperature;
+  final String ec;
+  final String rainfall;
   final String description;
   final String analysisSummary;
   final String analysisContext;
@@ -59,6 +67,10 @@ class MeasurementHistory {
     nitrogen: nitrogen,
     phosphorus: phosphorus,
     potassium: potassium,
+    moisture: moisture,
+    temperature: temperature,
+    ec: ec,
+    rainfall: rainfall,
     description: description,
     analysisSummary: analysisSummary,
     analysisContext: analysisContext,

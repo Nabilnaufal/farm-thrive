@@ -23,8 +23,22 @@ class HomeHistoryWidget extends StatelessWidget {
           actionIcon: AppIcons.calendar_month_outlined,
         ),
         const SizedBox(height: 16),
-        const _TrendCard(),
-        const SizedBox(height: 22),
+        Obx(() {
+          final trends = _trendsByField(controller.histories);
+          if (trends.isEmpty) return const SizedBox.shrink();
+          return Column(
+            children: [
+              for (var index = 0; index < trends.length; index++) ...[
+                _TrendCard(
+                  fieldName: trends[index].fieldName,
+                  histories: trends[index].histories,
+                ),
+                const SizedBox(height: 16),
+              ],
+            ],
+          );
+        }),
+        const SizedBox(height: 6),
         const HomeSectionHeader(title: 'Pengukuran Terbaru'),
         const SizedBox(height: 12),
         Obx(
@@ -36,6 +50,7 @@ class HomeHistoryWidget extends StatelessWidget {
                   child: _HistoryCard(
                     history: item,
                     onTap: () => controller.openHistory(item),
+                    onRemeasure: () => controller.remeasureHistory(item),
                     onDelete: () => controller.deleteHistory(item),
                   ),
                 ),
@@ -55,11 +70,54 @@ class HomeHistoryWidget extends StatelessWidget {
   }
 }
 
+class _FieldTrend {
+  const _FieldTrend({required this.fieldName, required this.histories});
+
+  final String fieldName;
+  final List<MeasurementHistory> histories;
+}
+
+List<_FieldTrend> _trendsByField(List<MeasurementHistory> histories) {
+  final grouped = <String, List<MeasurementHistory>>{};
+  final displayNames = <String, String>{};
+  for (final history in histories) {
+    final displayName = history.fieldName.trim().isEmpty
+        ? 'Lahan tanpa nama'
+        : history.fieldName.trim();
+    final key = displayName.toLowerCase();
+    grouped.putIfAbsent(key, () => []).add(history);
+    displayNames.putIfAbsent(key, () => displayName);
+  }
+
+  return grouped.entries.map((entry) {
+    final ordered = [...entry.value]
+      ..sort(
+        (a, b) => (a.measuredAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+            .compareTo(b.measuredAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
+      );
+    // Enam titik terakhir tetap mudah dibaca, namun selalu memakai data asli.
+    final recent = ordered.length > 6
+        ? ordered.sublist(ordered.length - 6)
+        : ordered;
+    return _FieldTrend(fieldName: displayNames[entry.key]!, histories: recent);
+  }).toList();
+}
+
 class _TrendCard extends StatelessWidget {
-  const _TrendCard();
+  const _TrendCard({required this.fieldName, required this.histories});
+
+  final String fieldName;
+  final List<MeasurementHistory> histories;
 
   @override
   Widget build(BuildContext context) {
+    final values = histories.map((item) => item.score).toList();
+    final hasTrend = values.length >= 2;
+    final change = hasTrend ? values.last - values.first : 0;
+    final changeText = change == 0
+        ? 'Skor stabil pada ${values.last}'
+        : 'Skor ${change > 0 ? 'naik' : 'turun'} ${change.abs()} poin '
+              '(${values.first} → ${values.last})';
     return HomeAppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,12 +130,12 @@ class _TrendCard extends StatelessWidget {
                 background: homeSoftGreen,
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Perkembangan Kondisi Tanah',
+                      'Perkembangan $fieldName',
                       style: TextStyle(
                         color: homeInk,
                         fontSize: 17,
@@ -86,7 +144,9 @@ class _TrendCard extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Skor meningkat dari 54 ke 71',
+                      hasTrend
+                          ? changeText
+                          : 'Belum cukup data untuk menampilkan perkembangan.',
                       style: TextStyle(color: homeMuted),
                     ),
                   ],
@@ -94,48 +154,55 @@ class _TrendCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 138,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _MiniLineChartPainter(
-                values: const [54, 62, 71],
-                color: homeGreen,
+          if (hasTrend) ...[
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 138,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _MiniLineChartPainter(
+                  values: values,
+                  color: homeGreen,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Pengukuran 1',
-                style: TextStyle(
-                  color: homeMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _TrendDateLabel(
+                  history: histories.first,
+                  alignment: TextAlign.left,
                 ),
-              ),
-              Text(
-                'Pengukuran 2',
-                style: TextStyle(
-                  color: homeMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                _TrendDateLabel(
+                  history: histories.last,
+                  alignment: TextAlign.right,
                 ),
-              ),
-              Text(
-                'Pengukuran 3',
-                style: TextStyle(
-                  color: homeMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _TrendDateLabel extends StatelessWidget {
+  const _TrendDateLabel({required this.history, required this.alignment});
+
+  final MeasurementHistory history;
+  final TextAlign alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = history.date.split(' • ').first;
+    return Text(
+      date,
+      textAlign: alignment,
+      style: const TextStyle(
+        color: homeMuted,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -145,11 +212,13 @@ class _HistoryCard extends StatelessWidget {
   const _HistoryCard({
     required this.history,
     required this.onTap,
+    required this.onRemeasure,
     required this.onDelete,
   });
 
   final MeasurementHistory history;
   final VoidCallback onTap;
+  final VoidCallback onRemeasure;
   final VoidCallback onDelete;
 
   @override
@@ -218,6 +287,12 @@ class _HistoryCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
+              HomeSecondaryButton(
+                icon: AppIcons.sync_rounded,
+                label: 'Ukur Ulang & Perbarui Data',
+                onTap: onRemeasure,
+              ),
+              const SizedBox(height: 10),
               const Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
