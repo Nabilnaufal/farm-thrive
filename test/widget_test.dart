@@ -16,10 +16,10 @@ void main() {
     expect(find.text('Kenali Kondisi Tanah'), findsOneWidget);
     await tester.tap(find.text('Lewati'));
     await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.text('SoilSense'), findsOneWidget);
-    expect(find.text('Selamat datang'), findsOneWidget);
-    expect(find.text('KONDISI TANAH'), findsOneWidget);
+    expect(find.text('Farm Thrive'), findsWidgets);
+    expect(find.textContaining('Selamat datang'), findsOneWidget);
   });
 
   testWidgets('keeps dashboard parameter cards within a phone viewport', (

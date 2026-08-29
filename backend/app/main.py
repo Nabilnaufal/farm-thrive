@@ -19,6 +19,7 @@ from .schemas import (
     LoginRequest,
     MeasurementRequest,
     ProfileUpdateRequest,
+    TokenRefreshRequest,
     UserRegistrationRequest,
 )
 
@@ -44,10 +45,10 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins,
+    allow_origins=cors_origins if cors_origins else ['*'],
     allow_credentials=False,
-    allow_methods=['GET', 'POST', 'PATCH', 'DELETE'],
-    allow_headers=['Authorization', 'Content-Type'],
+    allow_methods=['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allow_headers=['*'],
 )
 
 
@@ -91,6 +92,7 @@ def current_user(
 
 def _auth_response(session: dict) -> dict:
     access_token = session.get('access_token')
+    refresh_token = session.get('refresh_token')
     user = session['user']
     if not access_token:
         return {
@@ -98,12 +100,15 @@ def _auth_response(session: dict) -> dict:
             'message': 'Akun dibuat. Buka email Anda untuk konfirmasi, lalu masuk.',
             'user': user,
         }
-    return {
+    res = {
         'access_token': access_token,
         'token_type': 'bearer',
         'expires_in': session.get('expires_in'),
         'user': user,
     }
+    if refresh_token:
+        res['refresh_token'] = refresh_token
+    return res
 
 
 @app.post('/api/v1/auth/register', status_code=status.HTTP_201_CREATED)
@@ -124,6 +129,15 @@ def login(request: LoginRequest) -> dict:
         return _auth_response(session)
     except SupabaseError as error:
         raise HTTPException(status_code=401, detail=str(error)) from error
+
+
+@app.post('/api/v1/auth/refresh')
+def refresh_token(request: TokenRefreshRequest) -> dict:
+    try:
+        session = _repository().refresh_session(request.refresh_token)
+        return _auth_response(session)
+    except SupabaseError as error:
+        raise HTTPException(status_code=401, detail='Refresh token tidak valid atau kedaluwarsa.') from error
 
 
 @app.post('/api/v1/auth/verify-email')

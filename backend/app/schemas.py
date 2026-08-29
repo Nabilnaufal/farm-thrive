@@ -57,6 +57,12 @@ class EmailOtpVerificationRequest(BaseModel):
         return token
 
 
+class TokenRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    refresh_token: str = Field(min_length=10)
+
+
 class MeasurementRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
 

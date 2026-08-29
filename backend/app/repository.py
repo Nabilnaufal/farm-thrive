@@ -95,6 +95,16 @@ class SupabaseRepository:
         )
         return self._auth_response(response)
 
+    def refresh_session(self, refresh_token: str) -> dict[str, Any]:
+        response = self._request(
+            'POST',
+            '/auth/v1/token?grant_type=refresh_token',
+            key=self._publishable_key,
+            payload={'refresh_token': refresh_token},
+        )
+        return self._auth_response(response)
+
+
     def get_authenticated_user(self, access_token: str) -> dict[str, Any]:
         user = self._request(
             'GET',
@@ -270,6 +280,7 @@ class SupabaseRepository:
         name = metadata.get('name') if isinstance(metadata, dict) else None
         return {
             'access_token': response.get('access_token'),
+            'refresh_token': response.get('refresh_token'),
             'expires_in': response.get('expires_in'),
             'user': {
                 'id': str(user['id']),

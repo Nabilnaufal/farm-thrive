@@ -63,18 +63,45 @@ class AuthProvider extends GetConnect {
       return const AuthenticationResult(requiresEmailConfirmation: true);
     }
     final token = body['access_token']?.toString();
+    final refreshToken = body['refresh_token']?.toString();
     if (token == null || token.isEmpty) {
       throw StateError(
         'Akun belum siap digunakan. Pastikan email sudah dikonfirmasi, lalu coba masuk lagi.',
       );
     }
     await AuthSession.saveAccessToken(token);
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await AuthSession.saveRefreshToken(refreshToken);
+    }
     final user = body['user'];
     if (user is Map) {
       final name = user['name']?.toString().trim();
       if (name != null && name.isNotEmpty) await AuthSession.saveUserName(name);
     }
     return const AuthenticationResult();
+  }
+
+  Future<bool> tryRefreshToken() async {
+    if (!isBackendConfigured) return false;
+    final refreshToken = await AuthSession.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    try {
+      final response = await post(
+        '/api/v1/auth/refresh',
+        {'refresh_token': refreshToken},
+        contentType: 'application/json',
+      );
+      final body = response.body;
+      if (response.isOk && body is Map && body['access_token'] != null) {
+        final newAccessToken = body['access_token'].toString();
+        final newRefreshToken =
+            body['refresh_token']?.toString() ?? refreshToken;
+        await AuthSession.saveAccessToken(newAccessToken);
+        await AuthSession.saveRefreshToken(newRefreshToken);
+        return true;
+      }
+    } catch (_) {}
+    return false;
   }
 }
 

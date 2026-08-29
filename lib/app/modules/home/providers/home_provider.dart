@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/ui/app_icons.dart';
 import '../../../data/auth_session.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../models/crop_compatibility.dart';
 import '../models/home_dashboard_data.dart';
 import '../models/measurement_history.dart';
@@ -14,6 +15,7 @@ class HomeProvider extends GetConnect {
   HomeProvider() {
     if (_apiBaseUrl.isNotEmpty) {
       httpClient.baseUrl = _apiBaseUrl;
+      httpClient.timeout = const Duration(seconds: 15);
     }
   }
 
@@ -24,9 +26,28 @@ class HomeProvider extends GetConnect {
   Future<Map<String, String>> _authenticatedHeaders() async {
     final token = await AuthSession.readAccessToken();
     if (token == null || token.isEmpty) {
+      if (!isBackendConfigured) return const {};
       throw StateError('Sesi tidak ditemukan. Silakan masuk kembali.');
     }
     return {'Authorization': 'Bearer $token'};
+  }
+
+  Future<Response> _sendAuthenticatedRequest(
+    Future<Response> Function(Map<String, String> headers) requestFn,
+  ) async {
+    var headers = await _authenticatedHeaders();
+    var response = await requestFn(headers);
+    if (response.statusCode == 401) {
+      final refreshed = await AuthProvider().tryRefreshToken();
+      if (refreshed) {
+        headers = await _authenticatedHeaders();
+        response = await requestFn(headers);
+      } else {
+        await AuthSession.clear();
+        throw StateError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+      }
+    }
+    return response;
   }
 
   Future<int?> createMeasurement({
@@ -52,26 +73,26 @@ class HomeProvider extends GetConnect {
       return null;
     }
 
-    final response = await post(
-      '/api/v1/measurements',
-      {
-        'device_id': deviceId,
-        'field_name': fieldName,
-        'target_crop': targetCrop,
-        // Kirim waktu sebagai UTC agar PostgreSQL menyimpan instant yang benar.
-        // toIso8601String() pada DateTime lokal tidak menyertakan offset zona waktu.
-        'measured_at': measuredAt.toUtc().toIso8601String(),
-        'ph': ph,
-        'moisture': moisture,
-        'temperature': temperature,
-        'nitrogen': nitrogen,
-        'phosphorus': phosphorus,
-        'potassium': potassium,
-        'ec': ec,
-        'rainfall': rainfall,
-      },
-      contentType: 'application/json',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => post(
+        '/api/v1/measurements',
+        {
+          'device_id': deviceId,
+          'field_name': fieldName,
+          'target_crop': targetCrop,
+          'measured_at': measuredAt.toUtc().toIso8601String(),
+          'ph': ph,
+          'moisture': moisture,
+          'temperature': temperature,
+          'nitrogen': nitrogen,
+          'phosphorus': phosphorus,
+          'potassium': potassium,
+          'ec': ec,
+          'rainfall': rainfall,
+        },
+        contentType: 'application/json',
+        headers: headers,
+      ),
     );
     if (!response.isOk) {
       throw StateError(
@@ -87,9 +108,8 @@ class HomeProvider extends GetConnect {
     if (!isBackendConfigured) {
       throw StateError('Detail pengukuran belum tersedia.');
     }
-    final response = await get(
-      '/api/v1/measurements/$id',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => get('/api/v1/measurements/$id', headers: headers),
     );
     if (!response.isOk || response.body is! Map) {
       throw StateError('Detail pengukuran tidak dapat dimuat.');
@@ -115,24 +135,26 @@ class HomeProvider extends GetConnect {
     if (!isBackendConfigured) {
       throw StateError('Pembaruan pengukuran belum tersedia.');
     }
-    final response = await patch(
-      '/api/v1/measurements/$id',
-      {
-        'device_id': deviceId,
-        'field_name': fieldName,
-        'target_crop': targetCrop,
-        'measured_at': measuredAt.toUtc().toIso8601String(),
-        'ph': ph,
-        'moisture': moisture,
-        'temperature': temperature,
-        'nitrogen': nitrogen,
-        'phosphorus': phosphorus,
-        'potassium': potassium,
-        'ec': ec,
-        'rainfall': rainfall,
-      },
-      contentType: 'application/json',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => patch(
+        '/api/v1/measurements/$id',
+        {
+          'device_id': deviceId,
+          'field_name': fieldName,
+          'target_crop': targetCrop,
+          'measured_at': measuredAt.toUtc().toIso8601String(),
+          'ph': ph,
+          'moisture': moisture,
+          'temperature': temperature,
+          'nitrogen': nitrogen,
+          'phosphorus': phosphorus,
+          'potassium': potassium,
+          'ec': ec,
+          'rainfall': rainfall,
+        },
+        contentType: 'application/json',
+        headers: headers,
+      ),
     );
     if (!response.isOk || response.body is! Map) {
       throw StateError('Pengukuran tidak dapat diperbarui.');
@@ -142,11 +164,13 @@ class HomeProvider extends GetConnect {
 
   Future<void> updateChecklist(int id, Set<int> completed) async {
     if (!isBackendConfigured) return;
-    final response = await patch(
-      '/api/v1/measurements/$id/checklist',
-      {'completed': completed.toList()..sort()},
-      contentType: 'application/json',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => patch(
+        '/api/v1/measurements/$id/checklist',
+        {'completed': completed.toList()..sort()},
+        contentType: 'application/json',
+        headers: headers,
+      ),
     );
     if (!response.isOk) {
       throw StateError('Checklist belum dapat disimpan.');
@@ -157,9 +181,8 @@ class HomeProvider extends GetConnect {
     if (!isBackendConfigured) {
       throw StateError('Penghapusan riwayat belum tersedia.');
     }
-    final response = await delete(
-      '/api/v1/measurements/$id',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => delete('/api/v1/measurements/$id', headers: headers),
     );
     if (!response.isOk) {
       throw StateError('Riwayat belum dapat dihapus.');
@@ -168,9 +191,8 @@ class HomeProvider extends GetConnect {
 
   Future<Map<String, String>> fetchProfile() async {
     if (!isBackendConfigured) return const {};
-    final response = await get(
-      '/api/v1/profile',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => get('/api/v1/profile', headers: headers),
     );
     if (!response.isOk || response.body is! Map) {
       throw StateError('Profil belum dapat dimuat.');
@@ -191,11 +213,13 @@ class HomeProvider extends GetConnect {
 
   Future<Map<String, String>> updateProfile(Map<String, String> values) async {
     if (!isBackendConfigured) return values;
-    final response = await patch(
-      '/api/v1/profile',
-      values,
-      contentType: 'application/json',
-      headers: await _authenticatedHeaders(),
+    final response = await _sendAuthenticatedRequest(
+      (headers) => patch(
+        '/api/v1/profile',
+        values,
+        contentType: 'application/json',
+        headers: headers,
+      ),
     );
     if (!response.isOk || response.body is! Map) {
       throw StateError('Profil belum dapat disimpan.');
@@ -209,9 +233,8 @@ class HomeProvider extends GetConnect {
 
   Future<HomeDashboardData> fetchDashboard() async {
     if (_apiBaseUrl.isNotEmpty) {
-      final response = await get(
-        '/api/v1/dashboard',
-        headers: await _authenticatedHeaders(),
+      final response = await _sendAuthenticatedRequest(
+        (headers) => get('/api/v1/dashboard', headers: headers),
       );
       if (response.isOk && response.body is Map) {
         final dashboard = _asMap(response.body);

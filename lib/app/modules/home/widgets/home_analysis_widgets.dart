@@ -570,6 +570,7 @@ class _PlantingChecklist extends StatelessWidget {
       'Lakukan pengukuran ulang',
     ];
     return HomeAppCard(
+      
       child: Obx(() {
         final done = controller.checkedPreparation.length;
         return Column(
